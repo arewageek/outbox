@@ -1,0 +1,6 @@
+/bin/
+node_modules/
+apps/host/internal/webui/dist/*
+!apps/host/internal/webui/dist/.gitkeep
+.env*
+*.log
