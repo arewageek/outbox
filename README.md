@@ -16,4 +16,7 @@ Needs Go 1.27, Node 24 and pnpm.
     make install   # install web dependencies
     make dev-web   # run the web app with live reload
     make build     # build bin/outbox
-    make check     # typecheck, format check, vet and test
+    make check     # lint, typecheck, format check, vet and test
+    make format    # format all code
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before sending changes.
