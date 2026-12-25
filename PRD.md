@@ -92,8 +92,13 @@ One live feed. Anything a device drops in is seen by every connected device. The
 - Approve new devices on the host
 - Native app or share-menu support
 
+## Tech stack
+
+- Host: Go
+- Web app: React, TypeScript and Vite, embedded in the host program
+- License: MIT
+
 ## Open questions
 
 - Which phones and computers will be tested? Assumed for now: a Linux host, with Android and iPhone browsers.
-- License: MIT is proposed.
-- Tech stack and how users install the CLI: to be decided before project setup.
+- How users install the CLI: to be decided.
