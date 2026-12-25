@@ -22,5 +22,5 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: apps/host/go.mod
-          cache: false # there are no Go dependencies to cache
+          cache-dependency-path: apps/host/go.sum
       - run: make install build check
