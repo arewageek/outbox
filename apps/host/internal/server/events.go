@@ -1,0 +1,62 @@
+package server
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/arewageek/outbox/apps/host/internal/feed"
+)
+
+// keepAlive stops idle connections from being closed along the way.
+const keepAlive = 15 * time.Second
+
+// streamEvents sends the feed as Server-Sent Events: first what is already
+// there, then each new item, until the device disconnects.
+func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
+	history, updates, cancel := s.feed.Subscribe()
+	defer cancel()
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	stream := http.NewResponseController(w)
+
+	for _, item := range history {
+		if err := writeEvent(w, item); err != nil {
+			return
+		}
+	}
+
+	ticker := time.NewTicker(keepAlive)
+	defer ticker.Stop()
+
+	for {
+		if err := stream.Flush(); err != nil {
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case item, ok := <-updates:
+			if !ok || writeEvent(w, item) != nil {
+				return
+			}
+		case <-ticker.C:
+			// A line starting with a colon is a comment, which browsers ignore.
+			if _, err := io.WriteString(w, ": keep-alive\n\n"); err != nil {
+				return
+			}
+		}
+	}
+}
+
+func writeEvent(w io.Writer, item feed.Item) error {
+	data, err := json.Marshal(item)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(w, "data: %s\n\n", data)
+	return err
+}
