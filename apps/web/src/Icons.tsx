@@ -24,11 +24,18 @@ function Icon({ children, ...props }: IconProps) {
 
 export function OutboxMark(props: IconProps) {
   return (
-    <Icon width="12" height="12" strokeWidth="2.3" {...props}>
-      <path d="M12 15V4" />
-      <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
-      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-    </Icon>
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M13.7 2.15 A10 10 0 1 0 21.85 10.3 L19.19 12.96 A7.25 7.25 0 1 1 11.04 4.81 Z" />
+      <path d="M15.8 2 L22 2 L22 8.2 L19.25 10.95 L19.25 6.69 L15.52 10.42 L13.58 8.48 L17.31 4.75 L13.05 4.75 Z" />
+    </svg>
   )
 }
 
