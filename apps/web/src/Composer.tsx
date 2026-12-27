@@ -66,29 +66,35 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
   }
 
   return (
-    <form className="composer" onSubmit={send}>
+    <form className="flex flex-col gap-1.5" onSubmit={send}>
       {failed && (
-        <p className="composer-notice is-error" role="alert">
+        <p
+          className="m-0 rounded-xl bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
+          role="alert"
+        >
           Not sent. Check your connection and try again.
         </p>
       )}
       {!failed && !connected && (
-        <p className="composer-notice" role="status">
+        <p
+          className="m-0 rounded-xl bg-warn-soft px-3 py-1.5 text-xs font-medium text-warn ring-1 ring-inset ring-warn-ring"
+          role="status"
+        >
           {reconnecting
             ? 'Reconnecting… you can keep typing.'
             : 'Connecting to host…'}
         </p>
       )}
 
-      <div className="composer-box">
+      <div className="flex items-end gap-1.5 rounded-[22px] bg-surface py-1.5 pr-1.5 pl-3.5 ring-1 ring-hairline-strong shadow-[0_2px_12px_rgb(0_0_0/0.05)] dark:shadow-[0_4px_16px_rgb(0_0_0/0.4)] transition-[box-shadow] duration-150 focus-within:ring-2 focus-within:ring-accent/65">
         <label htmlFor={inputId} className="sr-only">
           Message
         </label>
         <textarea
           id={inputId}
-          className="composer-input"
-          placeholder="Type or paste text…"
-          rows={2}
+          className="composer-field min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent py-1.5 pointer-coarse:py-2 text-base leading-[1.375] text-ink placeholder:text-subtle focus:outline-none"
+          placeholder="Message"
+          rows={1}
           enterKeyHint="enter"
           value={text}
           readOnly={sending}
@@ -101,16 +107,14 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
         />
         <button
           type="submit"
-          className="send-btn"
           disabled={!canSend}
           aria-busy={sending}
           aria-label={sending ? 'Sending' : 'Send'}
+          className="flex h-[34px] w-[34px] pointer-coarse:h-[38px] pointer-coarse:w-[38px] shrink-0 items-center justify-center rounded-full bg-ink text-ink-fg transition-[background-color,opacity,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-25 hover:not-disabled:bg-ink-hover active:not-disabled:scale-92 cursor-pointer"
         >
-          <SendIcon />
+          <SendIcon className={sending ? 'animate-dot-pulse' : undefined} />
         </button>
       </div>
-
-      <p className="composer-hint">Enter to send · Shift+Enter for new line</p>
     </form>
   )
 }

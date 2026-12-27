@@ -1,14 +1,14 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { copyText } from './copyText'
-import { CheckIcon, CopyIcon, ExternalLinkIcon } from './Icons'
-import { parseText, singleUrl } from './parseText'
+import { CheckIcon, CopyIcon } from './Icons'
+import { isSingleUrl, parseText } from './parseText'
 import type { Item } from './useFeed'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
 const maxPreviewChars = 800
 const maxPreviewLines = 12
-const copiedResetMs = 2000
+const copiedResetMs = 1600
 
 const timeFormat = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
@@ -30,12 +30,14 @@ export function FeedItem({ item }: { item: Item }) {
   }, [])
 
   const parts = parseText(item.text)
-  const onlyUrl = singleUrl(item.text)
+  const onlyUrl = isSingleUrl(item.text)
   const timestamp = formatTime(item.sentAt)
+  const lineCount = item.text.split('\n').length
   const isLong =
-    item.text.length > maxPreviewChars ||
-    item.text.split('\n').length > maxPreviewLines
+    !onlyUrl &&
+    (item.text.length > maxPreviewChars || lineCount > maxPreviewLines)
   const isCollapsed = isLong && !expanded
+  const isCopied = copyState === 'copied'
 
   async function handleCopy() {
     const copied = await copyText(item.text)
@@ -48,8 +50,8 @@ export function FeedItem({ item }: { item: Item }) {
     }
   }
 
-  // Let users tap message text to copy while still allowing text selection and links.
-  function handleBodyClick(event: MouseEvent<HTMLDivElement>) {
+  // Tap anywhere on non-link bubble text to copy without blocking selection.
+  function handleBubbleClick(event: MouseEvent<HTMLElement>) {
     const target = event.target as HTMLElement
     if (target.closest('a, button')) return
     const selection = window.getSelection()
@@ -57,84 +59,137 @@ export function FeedItem({ item }: { item: Item }) {
     handleCopy()
   }
 
-  return (
-    <li className="feed-entry">
-      <article className="message" data-copied={copyState === 'copied'}>
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: keyboard and AT users have the explicit Copy button below; wrapping links inside a button would break accessibility */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard copy is handled by the dedicated Copy button in the card footer */}
-        <div
-          className={isCollapsed ? 'message-body is-collapsed' : 'message-body'}
-          onClick={handleBodyClick}
-        >
-          <p className="message-text">
-            {parts.map((part) =>
-              part.kind === 'link' ? (
-                <a
-                  key={part.start}
-                  className="message-link"
-                  href={part.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {part.value}
-                </a>
-              ) : (
-                <span key={part.start}>{part.value}</span>
-              ),
-            )}
-          </p>
-        </div>
+  const expandLabel =
+    lineCount > maxPreviewLines
+      ? `Show all ${lineCount} lines`
+      : 'Show full message'
 
-        {isLong && (
-          <button
-            type="button"
-            className="expand-btn"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((open) => !open)}
-          >
-            {expanded ? 'Show less' : 'Show more'}
-          </button>
+  const statusSlot = (
+    <span className="ml-auto inline-grid shrink-0 select-none items-center justify-items-end text-[11px] leading-4 tabular-nums">
+      <time
+        dateTime={item.sentAt}
+        className={[
+          'col-start-1 row-start-1 text-subtle transition-opacity duration-150',
+          isCopied ? 'opacity-0' : 'opacity-100',
+        ].join(' ')}
+      >
+        {timestamp}
+      </time>
+      <span
+        aria-live="polite"
+        className={[
+          'col-start-1 row-start-1 inline-flex items-center gap-0.5 font-medium text-ok transition-opacity duration-150',
+          isCopied ? 'opacity-100' : 'pointer-events-none opacity-0',
+        ].join(' ')}
+      >
+        <CheckIcon width="11" height="11" strokeWidth="2.5" />
+        <span>Copied</span>
+      </span>
+    </span>
+  )
+
+  return (
+    <li className="group flex min-w-0 items-end gap-1.5 animate-message-in">
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard copy is provided by the adjacent Copy button */}
+      <article
+        data-copied={isCopied}
+        onClick={handleBubbleClick}
+        className={[
+          'min-w-0 w-fit max-w-[88%] sm:max-w-[82%] rounded-[15px] rounded-bl-[4px] bg-surface px-3 py-1.5 cursor-pointer',
+          'ring-1 ring-inset shadow-[0_1px_1.5px_rgb(0_0_0/0.03)] dark:shadow-none',
+          'transition-[box-shadow,background-color] duration-150',
+          isCopied
+            ? 'ring-ok-ring bg-ok-soft/40'
+            : 'ring-hairline hover:ring-hairline-strong',
+        ].join(' ')}
+      >
+        {isLong ? (
+          <>
+            <div
+              className={isCollapsed ? 'relative max-h-56 overflow-hidden' : ''}
+            >
+              <p className="m-0 text-[0.9375rem] leading-[1.45] text-ink whitespace-pre-wrap break-words [text-wrap:pretty] select-text">
+                {parts.map((part) =>
+                  part.kind === 'link' ? (
+                    <a
+                      key={part.start}
+                      href={part.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent underline decoration-accent/35 underline-offset-[2.5px] transition-colors hover:decoration-accent [overflow-wrap:anywhere]"
+                    >
+                      {part.value}
+                    </a>
+                  ) : (
+                    <span key={part.start}>{part.value}</span>
+                  ),
+                )}
+              </p>
+              {isCollapsed && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface via-surface/85 to-transparent"
+                />
+              )}
+            </div>
+
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((open) => !open)}
+                className="inline-flex min-h-6 pointer-coarse:min-h-10 items-center text-xs font-medium text-accent transition-opacity hover:opacity-80 cursor-pointer"
+              >
+                {expanded ? 'Show less' : expandLabel}
+              </button>
+              {statusSlot}
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-wrap items-end justify-between gap-x-2.5 gap-y-0.5">
+            <p className="m-0 min-w-0 text-[0.9375rem] leading-[1.45] text-ink whitespace-pre-wrap break-words [text-wrap:pretty] select-text">
+              {parts.map((part) =>
+                part.kind === 'link' ? (
+                  <a
+                    key={part.start}
+                    href={part.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent underline decoration-accent/35 underline-offset-[2.5px] transition-colors hover:decoration-accent [overflow-wrap:anywhere]"
+                  >
+                    {part.value}
+                  </a>
+                ) : (
+                  <span key={part.start}>{part.value}</span>
+                ),
+              )}
+            </p>
+            {statusSlot}
+          </div>
         )}
 
-        <footer className="message-footer">
-          <div className="message-meta">
-            {timestamp && (
-              <time className="message-time" dateTime={item.sentAt}>
-                {timestamp}
-              </time>
-            )}
-            {copyState === 'failed' && (
-              <span className="copy-error" role="status">
-                Could not copy — select text instead
-              </span>
-            )}
-          </div>
-
-          <div className="message-actions">
-            {onlyUrl && (
-              <a
-                className="action-btn"
-                href={onlyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLinkIcon />
-                <span>Open</span>
-              </a>
-            )}
-            <button
-              type="button"
-              className={
-                copyState === 'copied' ? 'action-btn is-copied' : 'action-btn'
-              }
-              onClick={handleCopy}
-            >
-              {copyState === 'copied' ? <CheckIcon /> : <CopyIcon />}
-              <span>{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
-            </button>
-          </div>
-        </footer>
+        {copyState === 'failed' && (
+          <p className="mt-1 mb-0 text-[11px] text-danger" role="status">
+            Could not copy — select text instead
+          </p>
+        )}
       </article>
+
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={isCopied ? 'Copied' : 'Copy message'}
+        className={[
+          'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg cursor-pointer',
+          'transition-[opacity,background-color,color,transform] duration-150 hover:bg-surface-subtle active:scale-90',
+          isCopied ? 'text-ok' : 'text-subtle hover:text-ink',
+          onlyUrl
+            ? 'pointer-coarse:h-9 pointer-coarse:w-9 pointer-coarse:opacity-80 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 focus-visible:opacity-100'
+            : 'pointer-coarse:sr-only focus-visible:not-sr-only opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100',
+        ].join(' ')}
+      >
+        {isCopied ? <CheckIcon /> : <CopyIcon />}
+      </button>
     </li>
   )
 }
