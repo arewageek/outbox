@@ -2,12 +2,23 @@ import {
   type CompositionEvent,
   type FormEvent,
   type KeyboardEvent,
+  useEffect,
   useId,
   useRef,
   useState,
 } from 'react'
 import { SendIcon } from './Icons'
 import { sendMessage } from './sendMessage'
+
+function isEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return (
+    target.isContentEditable ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'SELECT'
+  )
+}
 
 type ComposerProps = {
   connected: boolean
@@ -19,10 +30,39 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const lastCompositionEnd = useRef<number | null>(null)
   const inputId = useId()
 
   const canSend = connected && text.trim() !== '' && !sending
+
+  // Focus the composer as soon as the user starts typing or pasting anywhere on
+  // the page, without interfering with shortcuts, Space scrolling, or buttons.
+  useEffect(() => {
+    function focusOnType(event: globalThis.KeyboardEvent) {
+      const input = textareaRef.current
+      if (!input || input.readOnly || event.defaultPrevented) return
+      if (document.activeElement === input || isEditable(event.target)) return
+
+      const isPaste =
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === 'v'
+      const isTyping =
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        ((event.key.length === 1 && event.key !== ' ') ||
+          event.key === 'Process')
+
+      if (!isPaste && !isTyping) return
+
+      input.focus({ preventScroll: true })
+    }
+
+    window.addEventListener('keydown', focusOnType)
+    return () => window.removeEventListener('keydown', focusOnType)
+  }, [])
 
   async function send(event?: FormEvent) {
     event?.preventDefault()
@@ -91,6 +131,7 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
           Message
         </label>
         <textarea
+          ref={textareaRef}
           id={inputId}
           className="composer-field min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent py-1.5 pointer-coarse:py-2 text-base leading-[1.375] text-ink placeholder:text-subtle focus:outline-none"
           placeholder="Message"
