@@ -28,13 +28,29 @@ Traffic is not encrypted, so use Outbox only on networks you trust.
 
 Needs Go 1.27, Node 24 and pnpm.
 
-    make install   # install web dependencies
-    make dev-web   # web app with live reload (also run bin/outbox)
-    make build     # build bin/outbox
-    make check     # lint, typecheck, format check, vet and test
-    make format    # format all code
+### Commands
 
-With `make dev-web`, join by opening the "On this computer" link with its port
-changed to the one Vite prints.
+`make` runs the project's shortcuts. You only need it to work on Outbox.
+
+| Command        | What it does                                                 |
+| -------------- | ------------------------------------------------------------ |
+| `make install` | Downloads the web app's packages. Run it once after cloning. |
+| `make build`   | Builds everything into one program, `bin/outbox`.            |
+| `make check`   | Checks code style and types, and runs the Go tests.          |
+| `make format`  | Tidies the code style.                                       |
+| `make dev`     | Runs Outbox in development mode.                             |
+
+### Working on the web app
+
+    make dev
+
+This prints the usual QR code and link. Open the link: changes to the web app
+appear as soon as you save. Press Ctrl+C to stop.
+
+- `make dev PORT=5000` uses another port.
+- Vite allows one dev server per project, so stop any other one first.
+- After changing Go code, stop and run `make dev` again.
+- Development mode serves the web app's source to your network, so use it only
+  on a network you trust.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before sending changes.
