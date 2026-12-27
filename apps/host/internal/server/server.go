@@ -2,7 +2,6 @@
 package server
 
 import (
-	"io/fs"
 	"net/http"
 
 	"github.com/arewageek/outbox/apps/host/internal/feed"
@@ -15,13 +14,13 @@ type server struct {
 
 // New returns the handler for the web app and its API. Only devices that
 // joined with key can read or add to the feed.
-func New(items *feed.Feed, key string, web fs.FS) http.Handler {
+func New(items *feed.Feed, key string, web http.Handler) http.Handler {
 	s := &server{feed: items, key: key}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /join", s.join)
 	mux.Handle("GET /api/events", s.requireKey(s.streamEvents))
 	mux.Handle("POST /api/messages", s.requireKey(s.postMessage))
-	mux.Handle("GET /", http.FileServerFS(web))
+	mux.Handle("GET /", web)
 	return mux
 }

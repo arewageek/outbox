@@ -7,7 +7,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -19,7 +18,6 @@ import (
 	"github.com/arewageek/outbox/apps/host/internal/feed"
 	"github.com/arewageek/outbox/apps/host/internal/network"
 	"github.com/arewageek/outbox/apps/host/internal/server"
-	"github.com/arewageek/outbox/apps/host/internal/webui"
 	"github.com/mdp/qrterminal/v3"
 )
 
@@ -29,16 +27,17 @@ var version = "dev"
 func main() {
 	port := flag.Int("port", 4321, "port to listen on")
 	host := flag.String("host", "", "address other devices use to reach this computer (detected if empty)")
+	devServer := flag.String("dev-server", "", "for development: load the web app from this Vite server URL")
 	flag.Parse()
 
-	if err := run(*host, *port); err != nil {
+	if err := run(*host, *port, *devServer); err != nil {
 		fmt.Fprintln(os.Stderr, "outbox:", err)
 		os.Exit(1)
 	}
 }
 
 // run serves the feed until the user presses Ctrl+C.
-func run(host string, port int) error {
+func run(host string, port int, devServer string) error {
 	if host == "" {
 		address, err := network.LANAddress()
 		if err != nil {
@@ -47,12 +46,9 @@ func run(host string, port int) error {
 		host = address
 	}
 
-	web, err := webui.FS()
+	web, err := webHandler(devServer)
 	if err != nil {
 		return err
-	}
-	if _, err := fs.Stat(web, "index.html"); err != nil {
-		fmt.Fprintln(os.Stderr, "Warning: the web app is not built. Run \"make build\".")
 	}
 
 	listener, err := net.Listen("tcp", ":"+strconv.Itoa(port))

@@ -13,7 +13,7 @@
 |---|---|
 | Host | Go 1.27, standard library `net/http` |
 | Go dependency | `github.com/mdp/qrterminal/v3` (terminal QR code) |
-| Web | React 19, TypeScript 7 (strict), Vite 8 |
+| Web | React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`) |
 | Web lint and format | Biome 2.6.12 |
 | Packages | pnpm 11.5.2, Node 24 (`.nvmrc`) |
 | Database, cache | None. A Go slice in memory |
@@ -35,6 +35,7 @@ automatically and the Go side needs no library.
 apps/
 ├── host/                      module github.com/arewageek/outbox/apps/host
 │   ├── cmd/outbox/main.go     flags, startup, QR code, shutdown
+│   ├── cmd/outbox/web.go      serves the built web app, or proxies to Vite
 │   └── internal/
 │       ├── feed/              items and subscribers, plus tests
 │       ├── network/address.go finds the local network address
@@ -47,15 +48,17 @@ apps/
 │       └── webui/             embeds dist/ (the built web app)
 └── web/
     ├── index.html             mounts #root, loads src/main.tsx
-    ├── vite.config.ts         dev proxy and build output
+    ├── vite.config.ts         build output
     ├── public/.gitkeep        see Build
     └── src/
         ├── main.tsx           renders App, loads styles
-        ├── App.tsx            header, status, feed, composer
+        ├── App.tsx            sticky topbar, status, feed, scroll jump, dock
         ├── useFeed.ts         event stream, items, status
         ├── sendMessage.ts     POST helper
-        ├── Composer.tsx       text box and Send button
-        ├── FeedItem.tsx       one message, tap to copy
+        ├── Composer.tsx       auto-growing input pill, IME-safe send
+        ├── FeedItem.tsx       message card, links, collapse, copy, time
+        ├── parseText.ts       URL linkifier and single-URL detector
+        ├── Icons.tsx          minimal inline SVG stroke icons
         ├── copyText.ts        clipboard with fallback
         └── styles.css
 ```
@@ -64,11 +67,12 @@ apps/
 
 ### Startup (`main.go`)
 1. Flags: `--port` (default 4321), `--host` (address put in the join link;
-   detected if empty).
+   detected if empty), `--dev-server` (development only, see Development).
 2. If `--host` is empty, `network.LANAddress()` "connects" over UDP to
    `192.0.2.1:9`. Nothing is sent; the system just picks the local address it
    would use. With a VPN this may be the wrong one.
-3. Warn if the embedded web app has no `index.html`.
+3. Choose the web app handler (`web.go`): the embedded files, with a warning if
+   there is no `index.html`, or a reverse proxy to `--dev-server`.
 4. Listen on all interfaces at the port.
 5. Create the session key with `crypto/rand.Text()`. It is new on every run.
 6. Start the server with `ReadHeaderTimeout` 10s. There is no write timeout,
@@ -123,6 +127,8 @@ There is no database. The only record is `feed.Item`:
 
 ### Event stream (`events.go`)
 - Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`.
+- Sends the comment `: connected` at once, so no client waits for the first
+  keep-alive to see the stream as open.
 - Sends the history, then each new item, as `data: <item JSON>` followed by a
   blank line. Flushes after each.
 - Every 15s sends the comment `: keep-alive`.
@@ -153,8 +159,10 @@ streams it back.
 
 ### Host restart
 1. The old key is refused with 401, so the browser stops retrying.
-2. Status becomes "Not joined. Scan the QR code on the host." and the composer
-   is hidden. The device must open the new link.
+2. Status becomes "Session ended" in the top bar. If the feed is empty, a
+   centered "Not joined" card prompts to scan the QR code; if messages are
+   already on screen, they remain readable/copyable and the composer is replaced
+   by a bottom notice to scan the new QR code.
 
 ## 4. Web App
 
@@ -162,33 +170,68 @@ streams it back.
 | Where | State |
 |---|---|
 | `useFeed` | `items`, `status` |
+| `App` | `unseenCount` (plus scroll refs) |
 | `Composer` | `text`, `sending`, `failed` |
-| `FeedItem` | `hint` |
+| `FeedItem` | `copyState`, `expanded` |
 
-There is no router, state library or CSS framework.
+There is no router or state library. Styling uses Tailwind CSS v4 via
+`@tailwindcss/vite` with semantic CSS custom properties mapped in `@theme inline`.
 
 ### Connection status
 
-| `status` | When | Label |
+| `status` | When | Topbar pill |
 |---|---|---|
 | `connecting` | first load | Connecting… |
 | `connected` | stream opened | Connected |
-| `reconnecting` | error, browser still retrying | Disconnected. Retrying… |
-| `expired` | error, stream closed for good | Not joined. Scan the QR code on the host. |
+| `reconnecting` | error, browser still retrying | Reconnecting… |
+| `expired` | error, stream closed for good | Session ended |
 
-### Composer
-- Placeholder "Type or paste something", two rows, not resizable.
-- Send is disabled when the text is blank or a send is running.
-- With a fine pointer (mouse), Enter sends and Shift+Enter adds a line. On touch
-  screens Enter adds a line.
-- While sending, the box is read-only. On success it clears. On failure the text
-  stays and "Not sent. Check the connection and retry." is shown.
+### Feed & scrolling (`App.tsx`)
+- Slim `48px` sticky top bar carries the geometric `OutboxMark`, title, and a
+  minimal colored dot + status label.
+- Empty sessions show a quiet 2-line centered prompt ("Nothing shared yet", or
+  "Not joined" when expired).
+- Messages anchor at the bottom (`mt-auto`, tight `6px` gap) right above the
+  composer for effortless one-handed phone scanning.
+- Late joiners jump straight to the bottom on initial replay. New items smoothly
+  scroll into view when near the bottom or immediately after sending; if the
+  user has scrolled up, a floating "New message" / "N new messages" pill
+  appears above the composer without hijacking scroll.
 
-### Feed item
-- The whole message is a button. Line breaks are kept and long words wrap.
-- Hint: "Tap to copy", then "Copied" or "Could not copy. Select the text
-  instead."
-- `sentAt` is received but not shown.
+### Composer (`Composer.tsx`)
+- Compact single-line rounded input pill (`Message`) hovering over a soft bottom
+  canvas gradient with safe-area padding, with a circular Send button nested
+  inside the right edge.
+- Auto-grows vertically via CSS `field-sizing: content` up to 8 lines
+  (gracefully falling back to a resizable field).
+- Drafting stays enabled while connecting/reconnecting, while Send is disabled
+  until connected (showing a calm status notice above the composer).
+- Typing any printable key (excluding Space) or pressing `Ctrl+V` / `Cmd+V`
+  anywhere on the page focuses and highlights the composer automatically so the
+  first keystroke or paste lands directly in the box.
+- With a fine pointer (mouse), Enter sends (guarded against IME composition,
+  including Safari's `compositionend` timing) and Shift+Enter adds a line. On
+  touch screens Enter adds a line (`enterKeyHint="enter"`).
+- While sending, the box is read-only. On success it clears and scrolls to the
+  bottom. On failure the text stays and "Not sent. Check your connection and try
+  again." is shown.
+
+### Feed item (`FeedItem.tsx` & `parseText.ts`)
+- Tight, content-sized chat bubbles (`w-fit`, `max-w-[88%] sm:max-w-[82%]`)
+  with hairline rings so message text stays natively selectable and `http(s)`
+  URLs are rendered as clickable links (stripping trailing punctuation while
+  preserving balanced brackets).
+- The `11px` `<time>` sits inline at the trailing edge of the text (no stacked
+  footer row). Tapping non-link bubble text (when no text is selected) copies
+  immediately and swaps the inline timestamp in-place to emerald `✓ Copied` for
+  1.6s with zero layout shift.
+- An adjacent icon-only Copy `<button>` sits horizontally outside the bubble
+  (desktop hover/focus reveal, keyboard-accessible on all devices, and visible
+  next to standalone-URL bubbles on touch screens so links can be either opened
+  or copied with one tap).
+- Long messages (> 12 lines or > 800 characters) collapse with a soft gradient
+  fade and a compact inline `Show all N lines` / `Show less` toggle; copying
+  always copies the full text.
 
 ### Copying (`copyText.ts`)
 `navigator.clipboard` exists only on HTTPS or `localhost`. Elsewhere the app
@@ -197,15 +240,31 @@ puts the text in a hidden, read-only textarea, selects it (with
 
 ## 5. Design System & Identity Standards
 
-There is no brand palette yet. Do not assume one.
+There is no brand colour palette yet; the UI uses an intentionally neutral
+alabaster-and-ink / obsidian-and-zinc hierarchy so shared photos and videos
+remain visually clear.
 
-- **Colours:** browser system colours; `color-scheme: light dark` follows the
-  device. The composer background is `Canvas`.
-- **Font:** `system-ui, sans-serif`.
-- **Layout:** one column, at most `40rem`, at least `100dvh`. The feed grows and
-  the composer sticks to the bottom.
-- **Spacing:** page sides `1rem`; message padding `0.75rem`, gap `0.5rem`.
-- **Tone:** minimal and fast. Phone screens come first.
+- **Theme & tokens (`styles.css`):** Tailwind CSS v4 (`@import 'tailwindcss'` +
+  `@theme inline`) with automatic light/dark via
+  `<meta name="color-scheme" content="light dark">`, `color-scheme: light dark`,
+  and CSS custom properties with `@media (prefers-color-scheme: dark)`.
+  - Light: warm stone canvas (`#f6f6f4`), white bubbles (`#ffffff`), ink
+    primary controls (`#141416`).
+  - Dark: obsidian matte canvas (`#0c0c0e`), lifted slate bubbles (`#17171b`),
+    crisp zinc controls (`#f4f4f5`).
+  - Semantic accents reserved for meaning: emerald (connected/copied), amber
+    (connecting/reconnecting), crimson (expired/errors), blue (links & focus).
+- **Typography:** Offline system sans stack (`system-ui`, `-apple-system`,
+  `'Segoe UI'`, `sans-serif`), tabular numerals for timestamps, `text-wrap`
+  `pretty`.
+- **Layout:** Single column (`max-width: 40rem`, `min-height: 100dvh`), slim
+  `48px` sticky top bar, bottom-anchored compact bubble stream, and a slim
+  floating bottom composer with `viewport-fit=cover` safe-area insets and
+  matching `scroll-padding`.
+- **Touch & motion:** Minimum `44px` interactive targets on `@media (pointer: coarse)`
+  (`pointer-coarse:`), subtle desktop hover reveal (`pointer-fine:`), clear
+  `:focus-visible` outlines, tactile press scale, and `prefers-reduced-motion`
+  guards on all animations.
 
 ## 6. Development Standards
 
@@ -225,7 +284,7 @@ General rules are in [memory/global.md](memory/global.md).
 | `make build` | build the web app, then `bin/outbox` with the git version |
 | `make check` | Biome, typecheck, gofmt check, `go vet`, `go test` |
 | `make format` | format web and Go code |
-| `make dev-web` | Vite dev server |
+| `make dev` | Vite behind the host, one link |
 
 ### Build
 Vite writes to `apps/host/internal/webui/dist`, which `webui.go` embeds with
@@ -236,9 +295,9 @@ clone; Vite empties `dist`, and `public/.gitkeep` puts the file back.
 Because of this, `go install` from GitHub produces a binary without the web app.
 
 ### Development
-Run `bin/outbox` on port 4321 and `make dev-web`. Vite forwards `/join` and
-`/api` to the host. Join using the `localhost` link with the port changed to
-Vite's.
+`make dev` starts Vite on `DEV_PORT` (5173) and the host on `PORT` (4321) with
+`--dev-server`. The host forwards web app requests, including the live reload
+WebSocket, to Vite, so the printed link and QR code work unchanged.
 
 ### CI
 `.github/workflows/ci.yml` runs `make install build check` on pushes to `main`
@@ -260,7 +319,6 @@ and on pull requests.
   (another tab joins) while an old tab is still retrying, the old tab reconnects
   and skips new messages whose `id` matches an old one. Found by reading the
   code; not reproduced.
-- **The copy hint never resets** to "Tap to copy".
 - **No limit on total feed size**; each message is limited to 1 MiB.
 
 ### Planned, not designed in detail

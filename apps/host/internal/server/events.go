@@ -23,6 +23,12 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	stream := http.NewResponseController(w)
 
+	// Some clients do not report the stream as open until data arrives, which
+	// on a quiet feed would be the first keep-alive.
+	if err := writeComment(w, "connected"); err != nil {
+		return
+	}
+
 	for _, item := range history {
 		if err := writeEvent(w, item); err != nil {
 			return
@@ -44,12 +50,17 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-ticker.C:
-			// A line starting with a colon is a comment, which browsers ignore.
-			if _, err := io.WriteString(w, ": keep-alive\n\n"); err != nil {
+			if err := writeComment(w, "keep-alive"); err != nil {
 				return
 			}
 		}
 	}
+}
+
+// writeComment sends a line that browsers receive and ignore.
+func writeComment(w io.Writer, text string) error {
+	_, err := fmt.Fprintf(w, ": %s\n\n", text)
+	return err
 }
 
 func writeEvent(w io.Writer, item feed.Item) error {
