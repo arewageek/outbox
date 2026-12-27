@@ -127,6 +127,8 @@ There is no database. The only record is `feed.Item`:
 
 ### Event stream (`events.go`)
 - Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`.
+- Sends the comment `: connected` at once, so no client waits for the first
+  keep-alive to see the stream as open.
 - Sends the history, then each new item, as `data: <item JSON>` followed by a
   blank line. Flushes after each.
 - Every 15s sends the comment `: keep-alive`.
