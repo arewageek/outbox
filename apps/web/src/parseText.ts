@@ -45,11 +45,11 @@ export function parseText(text: string): TextPart[] {
   return parts.length > 0 ? parts : [{ kind: 'text', start: 0, value: text }]
 }
 
-/** Returns the href when the entire message is a single valid http(s) URL. */
-export function singleUrl(text: string): string | null {
+/** Returns true when the entire trimmed message is a single valid http(s) URL. */
+export function isSingleUrl(text: string): boolean {
   const trimmed = text.trim()
-  if (trimmed === '' || /\s/.test(trimmed)) return null
-  return validHttpUrl(trimmed)
+  if (trimmed === '' || /\s/.test(trimmed)) return false
+  return validHttpUrl(trimmed) !== null
 }
 
 function trimTrailing(raw: string): string {
