@@ -51,11 +51,13 @@ apps/
     ├── public/.gitkeep        see Build
     └── src/
         ├── main.tsx           renders App, loads styles
-        ├── App.tsx            header, status, feed, composer
+        ├── App.tsx            sticky topbar, status, feed, scroll jump, dock
         ├── useFeed.ts         event stream, items, status
         ├── sendMessage.ts     POST helper
-        ├── Composer.tsx       text box and Send button
-        ├── FeedItem.tsx       one message, tap to copy
+        ├── Composer.tsx       auto-growing input pill, IME-safe send
+        ├── FeedItem.tsx       message card, links, collapse, copy, time
+        ├── parseText.ts       URL linkifier and single-URL detector
+        ├── Icons.tsx          minimal inline SVG stroke icons
         ├── copyText.ts        clipboard with fallback
         └── styles.css
 ```
@@ -153,8 +155,10 @@ streams it back.
 
 ### Host restart
 1. The old key is refused with 401, so the browser stops retrying.
-2. Status becomes "Not joined. Scan the QR code on the host." and the composer
-   is hidden. The device must open the new link.
+2. Status becomes "Session ended" in the top bar. If the feed is empty, a
+   centered "Not joined" card prompts to scan the QR code; if messages are
+   already on screen, they remain readable/copyable and the composer is replaced
+   by a bottom notice to scan the new QR code.
 
 ## 4. Web App
 
@@ -162,33 +166,53 @@ streams it back.
 | Where | State |
 |---|---|
 | `useFeed` | `items`, `status` |
+| `App` | `unseenCount` (plus scroll refs) |
 | `Composer` | `text`, `sending`, `failed` |
-| `FeedItem` | `hint` |
+| `FeedItem` | `copyState`, `expanded` |
 
 There is no router, state library or CSS framework.
 
 ### Connection status
 
-| `status` | When | Label |
+| `status` | When | Topbar pill |
 |---|---|---|
 | `connecting` | first load | Connecting… |
 | `connected` | stream opened | Connected |
-| `reconnecting` | error, browser still retrying | Disconnected. Retrying… |
-| `expired` | error, stream closed for good | Not joined. Scan the QR code on the host. |
+| `reconnecting` | error, browser still retrying | Reconnecting… |
+| `expired` | error, stream closed for good | Session ended |
 
-### Composer
-- Placeholder "Type or paste something", two rows, not resizable.
-- Send is disabled when the text is blank or a send is running.
-- With a fine pointer (mouse), Enter sends and Shift+Enter adds a line. On touch
-  screens Enter adds a line.
-- While sending, the box is read-only. On success it clears. On failure the text
-  stays and "Not sent. Check the connection and retry." is shown.
+### Feed & scrolling (`App.tsx`)
+- Empty sessions show a calm centered "Ready to share" card (or "Not joined"
+  when expired).
+- Late joiners jump straight to the bottom on initial replay. New items smoothly
+  scroll into view when near the bottom or immediately after sending; if the
+  user has scrolled up, a floating "New message" / "N new messages" button
+  appears above the composer without hijacking scroll.
 
-### Feed item
-- The whole message is a button. Line breaks are kept and long words wrap.
-- Hint: "Tap to copy", then "Copied" or "Could not copy. Select the text
-  instead."
-- `sentAt` is received but not shown.
+### Composer (`Composer.tsx`)
+- Elevated input pill anchored in a sticky bottom dock with safe-area padding.
+- Placeholder "Type or paste text…", auto-grows vertically via CSS
+  `field-sizing: content` (gracefully falling back to a 2-row resizable field).
+- Drafting stays enabled while connecting/reconnecting, while Send is disabled
+  until connected (showing a calm status notice above the pill).
+- With a fine pointer (mouse), Enter sends (guarded against IME composition,
+  including Safari's `compositionend` timing) and Shift+Enter adds a line. On
+  touch screens Enter adds a line (`enterKeyHint="enter"`).
+- While sending, the box is read-only. On success it clears and scrolls to the
+  bottom. On failure the text stays and "Not sent. Check your connection and try
+  again." is shown.
+
+### Feed item (`FeedItem.tsx` & `parseText.ts`)
+- Semantic `<article>` card so message text is natively selectable and `http(s)`
+  URLs are rendered as clickable links (stripping trailing punctuation while
+  preserving balanced brackets).
+- Tapping non-link text (when no text is selected) or clicking the dedicated
+  `Copy` button copies the full text. Feedback switches to `Copied` with a
+  checkmark and green accent border, resetting cleanly after 2 seconds.
+- Single-URL messages include a one-tap `Open` link button next to `Copy`.
+- Long messages (> 12 lines or > 800 characters) collapse with a soft fade and a
+  `Show more` / `Show less` toggle; `Copy` always copies the full text.
+- `sentAt` is formatted locally via `Intl.DateTimeFormat` inside `<time>`.
 
 ### Copying (`copyText.ts`)
 `navigator.clipboard` exists only on HTTPS or `localhost`. Elsewhere the app
@@ -197,15 +221,27 @@ puts the text in a hidden, read-only textarea, selects it (with
 
 ## 5. Design System & Identity Standards
 
-There is no brand palette yet. Do not assume one.
+There is no brand colour palette yet; the UI uses an intentionally neutral
+paper-and-ink hierarchy so shared photos and videos remain visually clear.
 
-- **Colours:** browser system colours; `color-scheme: light dark` follows the
-  device. The composer background is `Canvas`.
-- **Font:** `system-ui, sans-serif`.
-- **Layout:** one column, at most `40rem`, at least `100dvh`. The feed grows and
-  the composer sticks to the bottom.
-- **Spacing:** page sides `1rem`; message padding `0.75rem`, gap `0.5rem`.
-- **Tone:** minimal and fast. Phone screens come first.
+- **Theme & tokens (`styles.css`):** Automatic light/dark via
+  `<meta name="color-scheme" content="light dark">`, `color-scheme: light dark`,
+  and CSS custom properties with `@media (prefers-color-scheme: dark)`.
+  - Light: warm off-white canvas (`#f6f5f2`), white cards (`#ffffff`), ink
+    primary controls (`#18181b`).
+  - Dark: matte charcoal canvas (`#111113`), lifted slate cards (`#1b1b1f`),
+    light ink controls (`#f4f4f5`).
+  - Semantic accents reserved for meaning: emerald (connected/copied), amber
+    (connecting/reconnecting), crimson (expired/errors), blue (links & focus).
+- **Typography:** Offline system sans stack (`system-ui`, `-apple-system`,
+  `'Segoe UI'`, `sans-serif`), tabular numerals for timestamps, `text-wrap`
+  `balance`/`pretty`.
+- **Layout:** Single column (`max-width: 44rem`, `min-height: 100dvh`), sticky
+  top bar and bottom dock with `viewport-fit=cover` safe-area insets and
+  matching `scroll-padding`.
+- **Touch & motion:** Minimum `44px` interactive targets on `@media (pointer: coarse)`,
+  clear `:focus-visible` outlines, subtle tactile `:active` scale, and
+  `prefers-reduced-motion` guards on all animations.
 
 ## 6. Development Standards
 
@@ -260,7 +296,6 @@ and on pull requests.
   (another tab joins) while an old tab is still retrying, the old tab reconnects
   and skips new messages whose `id` matches an old one. Found by reading the
   code; not reproduced.
-- **The copy hint never resets** to "Tap to copy".
 - **No limit on total feed size**; each message is limited to 1 MiB.
 
 ### Planned, not designed in detail
