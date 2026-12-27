@@ -80,6 +80,27 @@ func TestInvalidMessagesAreRejected(t *testing.T) {
 	}
 }
 
+// A quiet stream must not stay silent until the first keep-alive. The client's
+// timeout is shorter than that, so this fails if nothing is sent at once.
+func TestStreamSendsDataImmediately(t *testing.T) {
+	ts, client := newTestServer(t)
+	join(t, ts, client)
+
+	resp, err := client.Get(ts.URL + "/api/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	line, err := bufio.NewReader(resp.Body).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	if line != ": connected\n" {
+		t.Fatalf("first line = %q, want the greeting", line)
+	}
+}
+
 func TestPostedMessageIsStreamed(t *testing.T) {
 	ts, client := newTestServer(t)
 	join(t, ts, client)
@@ -94,11 +115,12 @@ func TestPostedMessageIsStreamed(t *testing.T) {
 		t.Fatalf("post status = %d, want 201", got)
 	}
 
-	line, err := bufio.NewReader(resp.Body).ReadString('\n')
-	if err != nil {
-		t.Fatal(err)
+	// Skip the greeting comment and the blank lines to reach the event.
+	lines := bufio.NewScanner(resp.Body)
+	for lines.Scan() && !strings.HasPrefix(lines.Text(), "data: ") {
 	}
-	if !strings.HasPrefix(line, "data: ") || !strings.Contains(line, `"text":"hello"`) {
+	line := lines.Text()
+	if !strings.Contains(line, `"text":"hello"`) {
 		t.Fatalf("event = %q, want the posted message", line)
 	}
 }
