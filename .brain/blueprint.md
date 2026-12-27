@@ -204,6 +204,9 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
   (gracefully falling back to a resizable field).
 - Drafting stays enabled while connecting/reconnecting, while Send is disabled
   until connected (showing a calm status notice above the composer).
+- Typing any printable key (excluding Space) or pressing `Ctrl+V` / `Cmd+V`
+  anywhere on the page focuses and highlights the composer automatically so the
+  first keystroke or paste lands directly in the box.
 - With a fine pointer (mouse), Enter sends (guarded against IME composition,
   including Safari's `compositionend` timing) and Shift+Enter adds a line. On
   touch screens Enter adds a line (`enterKeyHint="enter"`).
