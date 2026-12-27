@@ -35,6 +35,7 @@ automatically and the Go side needs no library.
 apps/
 ├── host/                      module github.com/arewageek/outbox/apps/host
 │   ├── cmd/outbox/main.go     flags, startup, QR code, shutdown
+│   ├── cmd/outbox/web.go      serves the built web app, or proxies to Vite
 │   └── internal/
 │       ├── feed/              items and subscribers, plus tests
 │       ├── network/address.go finds the local network address
@@ -47,7 +48,7 @@ apps/
 │       └── webui/             embeds dist/ (the built web app)
 └── web/
     ├── index.html             mounts #root, loads src/main.tsx
-    ├── vite.config.ts         dev proxy and build output
+    ├── vite.config.ts         build output
     ├── public/.gitkeep        see Build
     └── src/
         ├── main.tsx           renders App, loads styles
@@ -66,11 +67,12 @@ apps/
 
 ### Startup (`main.go`)
 1. Flags: `--port` (default 4321), `--host` (address put in the join link;
-   detected if empty).
+   detected if empty), `--dev-server` (development only, see Development).
 2. If `--host` is empty, `network.LANAddress()` "connects" over UDP to
    `192.0.2.1:9`. Nothing is sent; the system just picks the local address it
    would use. With a VPN this may be the wrong one.
-3. Warn if the embedded web app has no `index.html`.
+3. Choose the web app handler (`web.go`): the embedded files, with a warning if
+   there is no `index.html`, or a reverse proxy to `--dev-server`.
 4. Listen on all interfaces at the port.
 5. Create the session key with `crypto/rand.Text()`. It is new on every run.
 6. Start the server with `ReadHeaderTimeout` 10s. There is no write timeout,
@@ -261,7 +263,7 @@ General rules are in [memory/global.md](memory/global.md).
 | `make build` | build the web app, then `bin/outbox` with the git version |
 | `make check` | Biome, typecheck, gofmt check, `go vet`, `go test` |
 | `make format` | format web and Go code |
-| `make dev-web` | Vite dev server |
+| `make dev` | Vite behind the host, one link |
 
 ### Build
 Vite writes to `apps/host/internal/webui/dist`, which `webui.go` embeds with
@@ -272,9 +274,9 @@ clone; Vite empties `dist`, and `public/.gitkeep` puts the file back.
 Because of this, `go install` from GitHub produces a binary without the web app.
 
 ### Development
-Run `bin/outbox` on port 4321 and `make dev-web`. Vite forwards `/join` and
-`/api` to the host. Join using the `localhost` link with the port changed to
-Vite's.
+`make dev` starts Vite on `DEV_PORT` (5173) and the host on `PORT` (4321) with
+`--dev-server`. The host forwards web app requests, including the live reload
+WebSocket, to Vite, so the printed link and QR code work unchanged.
 
 ### CI
 `.github/workflows/ci.yml` runs `make install build check` on pushes to `main`
