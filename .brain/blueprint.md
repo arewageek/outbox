@@ -13,7 +13,7 @@
 |---|---|
 | Host | Go 1.27, standard library `net/http` |
 | Go dependency | `github.com/mdp/qrterminal/v3` (terminal QR code) |
-| Web | React 19, TypeScript 7 (strict), Vite 8 |
+| Web | React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`) |
 | Web lint and format | Biome 2.6.12 |
 | Packages | pnpm 11.5.2, Node 24 (`.nvmrc`) |
 | Database, cache | None. A Go slice in memory |
@@ -172,7 +172,8 @@ streams it back.
 | `Composer` | `text`, `sending`, `failed` |
 | `FeedItem` | `copyState`, `expanded` |
 
-There is no router, state library or CSS framework.
+There is no router or state library. Styling uses Tailwind CSS v4 via
+`@tailwindcss/vite` with semantic CSS custom properties mapped in `@theme inline`.
 
 ### Connection status
 
@@ -184,19 +185,25 @@ There is no router, state library or CSS framework.
 | `expired` | error, stream closed for good | Session ended |
 
 ### Feed & scrolling (`App.tsx`)
-- Empty sessions show a calm centered "Ready to share" card (or "Not joined"
-  when expired).
+- Slim `48px` sticky top bar carries the geometric `OutboxMark`, title, and a
+  minimal colored dot + status label.
+- Empty sessions show a quiet 2-line centered prompt ("Nothing shared yet", or
+  "Not joined" when expired).
+- Messages anchor at the bottom (`mt-auto`, tight `6px` gap) right above the
+  composer for effortless one-handed phone scanning.
 - Late joiners jump straight to the bottom on initial replay. New items smoothly
   scroll into view when near the bottom or immediately after sending; if the
-  user has scrolled up, a floating "New message" / "N new messages" button
+  user has scrolled up, a floating "New message" / "N new messages" pill
   appears above the composer without hijacking scroll.
 
 ### Composer (`Composer.tsx`)
-- Elevated input pill anchored in a sticky bottom dock with safe-area padding.
-- Placeholder "Type or paste text…", auto-grows vertically via CSS
-  `field-sizing: content` (gracefully falling back to a 2-row resizable field).
+- Compact single-line rounded input pill (`Message`) hovering over a soft bottom
+  canvas gradient with safe-area padding, with a circular Send button nested
+  inside the right edge.
+- Auto-grows vertically via CSS `field-sizing: content` up to 8 lines
+  (gracefully falling back to a resizable field).
 - Drafting stays enabled while connecting/reconnecting, while Send is disabled
-  until connected (showing a calm status notice above the pill).
+  until connected (showing a calm status notice above the composer).
 - With a fine pointer (mouse), Enter sends (guarded against IME composition,
   including Safari's `compositionend` timing) and Shift+Enter adds a line. On
   touch screens Enter adds a line (`enterKeyHint="enter"`).
@@ -205,16 +212,21 @@ There is no router, state library or CSS framework.
   again." is shown.
 
 ### Feed item (`FeedItem.tsx` & `parseText.ts`)
-- Semantic `<article>` card so message text is natively selectable and `http(s)`
+- Tight, content-sized chat bubbles (`w-fit`, `max-w-[88%] sm:max-w-[82%]`)
+  with hairline rings so message text stays natively selectable and `http(s)`
   URLs are rendered as clickable links (stripping trailing punctuation while
   preserving balanced brackets).
-- Tapping non-link text (when no text is selected) or clicking the dedicated
-  `Copy` button copies the full text. Feedback switches to `Copied` with a
-  checkmark and green accent border, resetting cleanly after 2 seconds.
-- Single-URL messages include a one-tap `Open` link button next to `Copy`.
-- Long messages (> 12 lines or > 800 characters) collapse with a soft fade and a
-  `Show more` / `Show less` toggle; `Copy` always copies the full text.
-- `sentAt` is formatted locally via `Intl.DateTimeFormat` inside `<time>`.
+- The `11px` `<time>` sits inline at the trailing edge of the text (no stacked
+  footer row). Tapping non-link bubble text (when no text is selected) copies
+  immediately and swaps the inline timestamp in-place to emerald `✓ Copied` for
+  1.6s with zero layout shift.
+- An adjacent icon-only Copy `<button>` sits horizontally outside the bubble
+  (desktop hover/focus reveal, keyboard-accessible on all devices, and visible
+  next to standalone-URL bubbles on touch screens so links can be either opened
+  or copied with one tap).
+- Long messages (> 12 lines or > 800 characters) collapse with a soft gradient
+  fade and a compact inline `Show all N lines` / `Show less` toggle; copying
+  always copies the full text.
 
 ### Copying (`copyText.ts`)
 `navigator.clipboard` exists only on HTTPS or `localhost`. Elsewhere the app
@@ -224,26 +236,30 @@ puts the text in a hidden, read-only textarea, selects it (with
 ## 5. Design System & Identity Standards
 
 There is no brand colour palette yet; the UI uses an intentionally neutral
-paper-and-ink hierarchy so shared photos and videos remain visually clear.
+alabaster-and-ink / obsidian-and-zinc hierarchy so shared photos and videos
+remain visually clear.
 
-- **Theme & tokens (`styles.css`):** Automatic light/dark via
+- **Theme & tokens (`styles.css`):** Tailwind CSS v4 (`@import 'tailwindcss'` +
+  `@theme inline`) with automatic light/dark via
   `<meta name="color-scheme" content="light dark">`, `color-scheme: light dark`,
   and CSS custom properties with `@media (prefers-color-scheme: dark)`.
-  - Light: warm off-white canvas (`#f6f5f2`), white cards (`#ffffff`), ink
-    primary controls (`#18181b`).
-  - Dark: matte charcoal canvas (`#111113`), lifted slate cards (`#1b1b1f`),
-    light ink controls (`#f4f4f5`).
+  - Light: warm stone canvas (`#f6f6f4`), white bubbles (`#ffffff`), ink
+    primary controls (`#141416`).
+  - Dark: obsidian matte canvas (`#0c0c0e`), lifted slate bubbles (`#17171b`),
+    crisp zinc controls (`#f4f4f5`).
   - Semantic accents reserved for meaning: emerald (connected/copied), amber
     (connecting/reconnecting), crimson (expired/errors), blue (links & focus).
 - **Typography:** Offline system sans stack (`system-ui`, `-apple-system`,
   `'Segoe UI'`, `sans-serif`), tabular numerals for timestamps, `text-wrap`
-  `balance`/`pretty`.
-- **Layout:** Single column (`max-width: 44rem`, `min-height: 100dvh`), sticky
-  top bar and bottom dock with `viewport-fit=cover` safe-area insets and
+  `pretty`.
+- **Layout:** Single column (`max-width: 40rem`, `min-height: 100dvh`), slim
+  `48px` sticky top bar, bottom-anchored compact bubble stream, and a slim
+  floating bottom composer with `viewport-fit=cover` safe-area insets and
   matching `scroll-padding`.
-- **Touch & motion:** Minimum `44px` interactive targets on `@media (pointer: coarse)`,
-  clear `:focus-visible` outlines, subtle tactile `:active` scale, and
-  `prefers-reduced-motion` guards on all animations.
+- **Touch & motion:** Minimum `44px` interactive targets on `@media (pointer: coarse)`
+  (`pointer-coarse:`), subtle desktop hover reveal (`pointer-fine:`), clear
+  `:focus-visible` outlines, tactile press scale, and `prefers-reduced-motion`
+  guards on all animations.
 
 ## 6. Development Standards
 
