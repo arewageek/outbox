@@ -14,7 +14,14 @@ const subscriberBuffer = 64
 type Item struct {
 	ID     int       `json:"id"`
 	Text   string    `json:"text"`
+	Image  *Image    `json:"image,omitempty"`
 	SentAt time.Time `json:"sentAt"`
+}
+
+// Image points to a shared image. Its bytes are stored outside the feed.
+type Image struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // Feed is safe for use by multiple goroutines.
@@ -29,12 +36,23 @@ func New() *Feed {
 	return &Feed{subscribers: make(map[chan Item]struct{})}
 }
 
-// Add appends a text item and sends it to every subscriber.
-func (f *Feed) Add(text string) Item {
+// AddText shares a text message.
+func (f *Feed) AddText(text string) Item {
+	return f.add(Item{Text: text})
+}
+
+// AddImage shares an image that is already stored.
+func (f *Feed) AddImage(image Image) Item {
+	return f.add(Item{Image: &image})
+}
+
+// add numbers an item, appends it and sends it to every subscriber.
+func (f *Feed) add(item Item) Item {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	item := Item{ID: len(f.items) + 1, Text: text, SentAt: time.Now()}
+	item.ID = len(f.items) + 1
+	item.SentAt = time.Now()
 	f.items = append(f.items, item)
 
 	for updates := range f.subscribers {

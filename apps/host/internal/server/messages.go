@@ -21,6 +21,6 @@ func (s *server) postMessage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Message is empty.", http.StatusBadRequest)
 		return
 	}
-	s.feed.Add(message.Text)
+	s.feed.AddText(message.Text)
 	w.WriteHeader(http.StatusCreated)
 }
