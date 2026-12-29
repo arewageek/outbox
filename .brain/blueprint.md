@@ -65,6 +65,7 @@ apps/
         ├── ImageBubble.tsx    image preview, full view, Save
         ├── ImageGroup.tsx     images sent together, Save all
         ├── groupItems.ts      puts images sent together into one entry
+        ├── ImageViewer.tsx    full screen view
         ├── formatTime.ts      time shown on bubbles
         ├── Composer.tsx       auto-growing input pill, IME-safe send
         ├── FeedItem.tsx       text message card, links, collapse, copy, time
@@ -262,7 +263,7 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
 - A preview of fixed height, so the feed does not jump while images load. Small
   images are enlarged. The preview fills its frame, so very wide or very tall
   images are cropped; the full view shows everything.
-- Tapping it opens the full image in a new tab. Save downloads it under its
+- Tapping it opens the viewer. Save downloads it under its
   original name. The time sits opposite.
 - The picker button is at the left of the composer. Pasting or dropping works
   anywhere on the page.
@@ -274,8 +275,14 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
   failure does not stop the rest. The web app collects them, at the position of
   the first, even if another device's item arrived in between.
 - Two or more show as a two-column grid of squares. With an odd number the first
-  spans both. Each tile opens the full image and has its own Save button.
+  spans both. Each tile opens the viewer and has its own Save button.
 - "Save all" starts one download per image, 300ms apart.
+
+### Image viewer (`ImageViewer.tsx`)
+- A modal `<dialog>` filling the screen, showing the whole image.
+- Close button, Esc, the phone's back gesture or a tap beside the image close it.
+- Save downloads the image shown. In a group, arrow buttons and keys move
+  between images, with a counter.
 
 ### Feed item (`FeedItem.tsx` & `parseText.ts`)
 - Tight, content-sized chat bubbles (`w-fit`, `max-w-[88%] sm:max-w-[82%]`)

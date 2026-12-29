@@ -29,6 +29,22 @@ Tailwind CSS: [grid-template-columns](https://tailwindcss.com/docs/grid-template
   iPhone Safari may keep only one. To check, send three photos and tap
   "Save all". If it fails, serve a ZIP from the host with Go's `archive/zip`.
 
+## Viewer (read 2026-12-30)
+
+- React: [useRef](https://react.dev/reference/react/useRef) for the dialog
+  element.
+- Browser APIs, not a package: MDN
+  [dialog](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog)
+  and its
+  [close event](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/close_event).
+  A modal dialog makes the page behind it inert, and closes on Esc or a phone's
+  back or dismiss gesture.
+- `onClose` checks that the dialog is still closed, because React's development
+  mode runs the effect's cleanup and setup once extra.
+- Unverified: the back gesture on real phones.
+- Known limit: while the first photo of a group is being viewed, the arrival of
+  the second closes the viewer, because the single bubble becomes a group.
+
 ## Design decisions
 
 | Decision | Why |
