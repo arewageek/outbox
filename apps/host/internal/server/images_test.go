@@ -9,8 +9,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/arewageek/outbox/apps/host/internal/feed"
 )
 
 // Enough of a PNG to be recognised, followed by more than the 512 bytes read
@@ -23,8 +21,8 @@ func postImage(t *testing.T, ts *httptest.Server, client *http.Client, content [
 	return status(t, resp, err)
 }
 
-// firstItem reads the first item from the feed.
-func firstItem(t *testing.T, ts *httptest.Server, client *http.Client) feed.Item {
+// firstEvent reads the first item from the feed.
+func firstEvent(t *testing.T, ts *httptest.Server, client *http.Client) event {
 	t.Helper()
 	resp, err := client.Get(ts.URL + "/api/events")
 	if err != nil {
@@ -38,14 +36,14 @@ func firstItem(t *testing.T, ts *httptest.Server, client *http.Client) feed.Item
 		if !ok {
 			continue
 		}
-		var item feed.Item
+		var item event
 		if err := json.Unmarshal([]byte(data), &item); err != nil {
 			t.Fatal(err)
 		}
 		return item
 	}
 	t.Fatal("the stream ended without an item")
-	return feed.Item{}
+	return event{}
 }
 
 func TestSharedImageCanBeDownloaded(t *testing.T) {
@@ -55,7 +53,7 @@ func TestSharedImageCanBeDownloaded(t *testing.T) {
 	if got := postImage(t, ts, client, testImage); got != http.StatusCreated {
 		t.Fatalf("post status = %d, want 201", got)
 	}
-	item := firstItem(t, ts, client)
+	item := firstEvent(t, ts, client)
 	if item.Image == nil || item.Image.Name != "cat.png" {
 		t.Fatalf("item = %+v, want an image named cat.png", item)
 	}

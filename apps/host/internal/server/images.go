@@ -33,7 +33,7 @@ func (s *server) postImage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Could not save the image.", http.StatusInternalServerError)
 		return
 	}
-	s.feed.AddImage(feed.Image{ID: id, Name: r.URL.Query().Get("name")})
+	s.feed.AddImage(deviceID(r), feed.Image{ID: id, Name: r.URL.Query().Get("name")})
 	w.WriteHeader(http.StatusCreated)
 }
 
