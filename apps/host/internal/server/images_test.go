@@ -17,7 +17,7 @@ var testImage = append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte("pixel")
 
 func postImage(t *testing.T, ts *httptest.Server, client *http.Client, content []byte) int {
 	t.Helper()
-	resp, err := client.Post(ts.URL+"/api/images?name=cat.png", "image/png", bytes.NewReader(content))
+	resp, err := client.Post(ts.URL+"/api/images?name=cat.png&group=holiday", "image/png", bytes.NewReader(content))
 	return status(t, resp, err)
 }
 
@@ -54,8 +54,8 @@ func TestSharedImageCanBeDownloaded(t *testing.T) {
 		t.Fatalf("post status = %d, want 201", got)
 	}
 	item := firstEvent(t, ts, client)
-	if item.Image == nil || item.Image.Name != "cat.png" {
-		t.Fatalf("item = %+v, want an image named cat.png", item)
+	if item.Image == nil || item.Image.Name != "cat.png" || item.Image.Group != "holiday" {
+		t.Fatalf("image = %+v, want cat.png in group holiday", item.Image)
 	}
 
 	resp, err := client.Get(ts.URL + "/api/images/" + item.Image.ID)

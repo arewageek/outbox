@@ -24,6 +24,8 @@ type Item struct {
 type Image struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Group is the same for images sent together.
+	Group string `json:"group"`
 }
 
 // Feed is safe for use by multiple goroutines.
