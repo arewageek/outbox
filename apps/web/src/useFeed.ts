@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 export type SharedImage = {
   id: string
   name: string
+  group: string // the same for images sent together
 }
 
 export type Item = {

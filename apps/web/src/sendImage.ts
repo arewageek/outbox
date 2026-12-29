@@ -1,6 +1,6 @@
-export async function sendImage(file: File) {
-  const name = encodeURIComponent(file.name)
-  const response = await fetch(`/api/images?name=${name}`, {
+export async function sendImage(file: File, group: string) {
+  const query = new URLSearchParams({ name: file.name, group })
+  const response = await fetch(`/api/images?${query}`, {
     method: 'POST',
     body: file,
   })

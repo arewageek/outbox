@@ -9,10 +9,12 @@ export function useImageSender(onSent: () => void) {
   async function send(files: File[]) {
     setError('')
     setPending((count) => count + files.length)
+    // Marks these as sent together. It only has to differ between sends.
+    const group = `${Date.now()}-${Math.random()}`
 
     for (const file of files) {
       try {
-        await sendImage(file)
+        await sendImage(file, group)
         onSent()
       } catch (failure) {
         // A TypeError means the request never reached the host. Anything else
