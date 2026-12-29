@@ -5,18 +5,25 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/arewageek/outbox/apps/host/internal/feed"
+	"github.com/arewageek/outbox/apps/host/internal/storage"
 )
 
 const testKey = "secret"
 
 func newTestServer(t *testing.T) (*httptest.Server, *http.Client) {
 	t.Helper()
-	ts := httptest.NewServer(New(feed.New(), testKey, http.NotFoundHandler()))
+	images, err := storage.Open(filepath.Join(t.TempDir(), "images"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { images.Close() })
+	ts := httptest.NewServer(New(feed.New(), images, testKey, http.NotFoundHandler()))
 	t.Cleanup(ts.Close)
 
 	jar, err := cookiejar.New(nil)

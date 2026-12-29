@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/arewageek/outbox/apps/host/internal/feed"
 	"github.com/arewageek/outbox/apps/host/internal/network"
 	"github.com/arewageek/outbox/apps/host/internal/server"
+	"github.com/arewageek/outbox/apps/host/internal/storage"
 	"github.com/mdp/qrterminal/v3"
 )
 
@@ -56,12 +58,21 @@ func run(host string, port int, devServer string) error {
 		return err
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// Opened only once the port is ours, so that starting a second host cannot
+	// delete the images of the first.
+	images, err := openImageStore(port)
+	if err != nil {
+		return fmt.Errorf("could not prepare the image folder: %w", err)
+	}
+	defer images.Close()
+
+	// SIGHUP is sent when the terminal is closed.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 
 	key := rand.Text()
 	httpServer := &http.Server{
-		Handler:           server.New(feed.New(), key, web),
+		Handler:           server.New(feed.New(), images, key, web),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Cancelling ctx also ends the open event streams, so shutdown is quick.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -80,11 +91,23 @@ func run(host string, port int, devServer string) error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := httpServer.Shutdown(shutdownCtx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
+	if err := httpServer.Shutdown(shutdownCtx); errors.Is(err, context.DeadlineExceeded) {
+		httpServer.Close() // cut off uploads that are still running
+	} else if err != nil {
 		return err
 	}
 	fmt.Println("\nSession ended.")
 	return nil
+}
+
+// openImageStore uses one folder per port. Only one host can hold a port, so
+// whatever is already there was left by a run that did not stop cleanly.
+func openImageStore(port int) (*storage.Store, error) {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return nil, err
+	}
+	return storage.Open(filepath.Join(cache, "outbox", strconv.Itoa(port)))
 }
 
 func printInstructions(host string, port int, key string) {

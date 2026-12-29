@@ -1,8 +1,9 @@
 # Technical Blueprint
 
-> A **Go** program serves a **React** web app and relays messages between
+> A **Go** program serves a **React** web app and relays text and images between
 > browsers. Devices send with HTTP POST and receive over Server-Sent Events.
-> The feed lives in memory. The build is a single binary.
+> The feed lives in memory and images on disk, both only for the session. The
+> build is a single binary.
 >
 > Everything here describes the code as it is. Planned work is only in
 > [section 7](#7-known-gaps-and-planned-work).
@@ -16,7 +17,7 @@
 | Web | React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`) |
 | Web lint and format | Biome 2.6.12 |
 | Packages | pnpm 11.5.2, Node 24 (`.nvmrc`) |
-| Database, cache | None. A Go slice in memory |
+| Database, cache | None. A Go slice in memory, image files in the user cache folder |
 | Deployment | None. Users run the binary on their own computer |
 
 ```
@@ -38,13 +39,15 @@ apps/
 │   ├── cmd/outbox/web.go      serves the built web app, or proxies to Vite
 │   └── internal/
 │       ├── feed/              items and subscribers, plus tests
+│       ├── storage/           image files on disk, plus tests
 │       ├── network/address.go finds the local network address
 │       ├── server/
 │       │   ├── server.go      routes
 │       │   ├── auth.go        join, session key, key check
 │       │   ├── messages.go    POST a message
+│       │   ├── images.go      upload and download images
 │       │   ├── events.go      event stream
-│       │   └── server_test.go
+│       │   └── *_test.go
 │       └── webui/             embeds dist/ (the built web app)
 └── web/
     ├── index.html             mounts #root, loads src/main.tsx
@@ -55,8 +58,17 @@ apps/
         ├── App.tsx            sticky topbar, status, feed, scroll jump, dock
         ├── useFeed.ts         event stream, items, status
         ├── sendMessage.ts     POST helper
+        ├── sendImage.ts       upload one image
+        ├── useImageSender.ts  upload several in order, count and errors
+        ├── usePasteAndDrop.ts files pasted or dropped on the page
+        ├── AttachButton.tsx   image picker
+        ├── ImageBubble.tsx    image preview, full view, Save
+        ├── ImageGroup.tsx     images sent together, Save all
+        ├── groupItems.ts      puts images sent together into one entry
+        ├── ImageViewer.tsx    full screen view
+        ├── formatTime.ts      time shown on bubbles
         ├── Composer.tsx       auto-growing input pill, IME-safe send
-        ├── FeedItem.tsx       message card, links, collapse, copy, time
+        ├── FeedItem.tsx       text message card, links, collapse, copy, time
         ├── parseText.ts       URL linkifier and single-URL detector
         ├── Icons.tsx          minimal inline SVG stroke icons
         ├── copyText.ts        clipboard with fallback
@@ -73,14 +85,15 @@ apps/
    would use. With a VPN this may be the wrong one.
 3. Choose the web app handler (`web.go`): the embedded files, with a warning if
    there is no `index.html`, or a reverse proxy to `--dev-server`.
-4. Listen on all interfaces at the port.
+4. Listen on all interfaces at the port, then create the image folder.
 5. Create the session key with `crypto/rand.Text()`. It is new on every run.
 6. Start the server with `ReadHeaderTimeout` 10s. There is no write timeout,
    because event streams stay open.
 7. Print the version, a QR code (half blocks, error level L), the join link and
    a `localhost` join link.
-8. On Ctrl+C or SIGTERM, the server's base context is cancelled, which ends the
-   event streams. `Shutdown` waits up to 3s, then "Session ended." is printed.
+8. On Ctrl+C, SIGTERM or SIGHUP (terminal closed), the server's base context is cancelled, which ends the
+   event streams. `Shutdown` waits up to 3s, cuts off any uploads still running,
+   deletes the image folder and prints "Session ended.".
 
 Errors go to stderr as `outbox: ...` with exit code 1.
 
@@ -93,8 +106,13 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `GET /join?key=K` | checks `K` | 303 to `/`, sets cookie | 401 |
 | `GET /api/events` | yes | 200 event stream | 401 |
 | `POST /api/messages` | yes | 201, empty body | 400, 401 |
+| `POST /api/images?name=N&group=G` | yes | 201, empty body | 400, 401, 415, 500 |
+| `GET /api/images/{id}` | yes | 200 the image | 401, 404 |
 | `GET /` | no | static web app | 404 |
 
+- **Device cookie:** `outbox_device`, a random ID set at join if absent, with
+  the same attributes. Each device receives items with `"mine": true` for its
+  own. A "device" here is a browser at one address.
 - **Cookie:** `outbox_key`, `Path=/`, `HttpOnly`, `SameSite=Strict`, no expiry
   (ends with the browser session). Not `Secure`, since traffic is HTTP.
 - The key is compared in constant time.
@@ -103,21 +121,37 @@ Errors go to stderr as `outbox: ...` with exit code 1.
   - `Scan the QR code to join.`
   - `Message is invalid or too large.`
   - `Message is empty.`
+  - `The upload was interrupted.`
+  - `Only JPEG, PNG, GIF and WebP images can be shared.`
+  - `Could not save the image.`
 - **Send body:** `{"text": "..."}`. The whole body is limited to 1 MiB. Text that
   is only whitespace is rejected. Text is stored as sent, not trimmed.
+
+### Images (`images.go`, `storage.go`)
+- The upload is the raw request body, written straight to disk. The type is
+  detected from its first 512 bytes; SVG is refused because it can run scripts.
+  There is no size limit beyond disk space.
+- Downloads are sent with `nosniff`.
+- `storage.Store` writes to `<user cache>/outbox/<port>` with random IDs, and
+  uses `os.Root` so an ID cannot reach outside it. The folder is emptied at
+  start (after the port is bound) and deleted on exit.
 
 ### Data shape
 There is no database. The only record is `feed.Item`:
 
 ```json
 { "id": 1, "text": "hello", "sentAt": "2026-12-25T04:34:14.006+01:00" }
+{ "id": 2, "text": "", "image": { "id": "K7Q…", "name": "cat.png", "group": "…" },
+  "sentAt": "2026-12-29T13:39:00+01:00" }
 ```
 
 `id` counts from 1 and restarts with each run.
 
 ### Feed (`feed.go`)
+- Each item records its sender, which is never sent to devices.
 - A mutex guards the item slice and the set of subscriber channels.
-- `Add(text)` appends and sends to every subscriber without blocking.
+- `AddText(text)` and `AddImage(image)` number the item, append it and send it
+  to every subscriber without blocking.
 - `Subscribe()` returns a copy of the history, a channel for later items and a
   `cancel` function. Both are taken under one lock, so no item is missed or
   repeated in between.
@@ -152,6 +186,14 @@ There is no database. The only record is `feed.Item`:
 The sender does not add its own message locally; it appears when the host
 streams it back.
 
+### Send an image
+1. The picker, a paste or a drop gives files to `useImageSender`.
+2. `sendImage` uploads them one at a time, so they keep their order.
+3. The host stores each file and calls `feed.AddImage`.
+4. Every device gets the item and loads `/api/images/{id}`.
+
+The composer shows how many are still sending, and why one failed.
+
 ### Reconnect
 1. The connection drops; status becomes "Disconnected. Retrying…".
 2. The browser retries by itself and the host replays the history.
@@ -172,6 +214,7 @@ streams it back.
 | `useFeed` | `items`, `status` |
 | `App` | `unseenCount` (plus scroll refs) |
 | `Composer` | `text`, `sending`, `failed` |
+| `useImageSender` | `pending`, `error` |
 | `FeedItem` | `copyState`, `expanded` |
 
 There is no router or state library. Styling uses Tailwind CSS v4 via
@@ -216,6 +259,31 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
   bottom. On failure the text stays and "Not sent. Check your connection and try
   again." is shown.
 
+### Image item (`ImageBubble.tsx`)
+- A preview of fixed height, so the feed does not jump while images load. Small
+  images are enlarged. The preview fills its frame, so very wide or very tall
+  images are cropped; the full view shows everything.
+- Tapping it opens the viewer. Save downloads it under its
+  original name. The time sits opposite.
+- The picker button is at the left of the composer. Pasting or dropping works
+  anywhere on the page.
+
+### Image group (`ImageGroup.tsx` & `groupItems.ts`)
+- One pick, paste or drop is one group: every upload carries the same `group`.
+  The host stores it and does not interpret it.
+- Each image is still its own feed item, so it appears as it arrives and one
+  failure does not stop the rest. The web app collects them, at the position of
+  the first, even if another device's item arrived in between.
+- Two or more show as a two-column grid of squares. With an odd number the first
+  spans both. Each tile opens the viewer and has its own Save button.
+- "Save all" starts one download per image, 300ms apart.
+
+### Image viewer (`ImageViewer.tsx`)
+- A modal `<dialog>` filling the screen, showing the whole image.
+- Close button, Esc, the phone's back gesture or a tap beside the image close it.
+- Save downloads the image shown. In a group, arrow buttons and keys move
+  between images, with a counter.
+
 ### Feed item (`FeedItem.tsx` & `parseText.ts`)
 - Tight, content-sized chat bubbles (`w-fit`, `max-w-[88%] sm:max-w-[82%]`)
   with hairline rings so message text stays natively selectable and `http(s)`
@@ -252,6 +320,8 @@ remain visually clear.
     primary controls (`#141416`).
   - Dark: obsidian matte canvas (`#0c0c0e`), lifted slate bubbles (`#17171b`),
     crisp zinc controls (`#f4f4f5`).
+  - Own items: on the right, soft blue (`--own`, `#e3ecfd` light, `#1d2a47`
+    dark), pointed corner and Copy button mirrored. Others stay on the left.
   - Semantic accents reserved for meaning: emerald (connected/copied), amber
     (connecting/reconnecting), crimson (expired/errors), blue (links & focus).
 - **Typography:** Offline system sans stack (`system-ui`, `-apple-system`,
@@ -306,8 +376,14 @@ and on pull requests.
 ### Tests
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
-  are rejected; a posted message is streamed.
-- Not tested: the web app, `network` and `main`.
+  are rejected; a posted message is streamed; a quiet stream sends data at once.
+- `events_test.go`: only the sender sees an item as its own.
+- `images_test.go`: a shared image downloads unchanged; other files are
+  rejected; the key is required.
+- `storage_test.go`: leftovers and the folder are removed; a failed save keeps
+  nothing; an ID cannot leave the folder.
+- `web_test.go`: requests are forwarded to the dev server.
+- Not tested: the web app, `network` and the startup code in `main.go`.
 
 ## 7. Known gaps and planned work
 
@@ -319,11 +395,11 @@ and on pull requests.
   (another tab joins) while an old tab is still retrying, the old tab reconnects
   and skips new messages whose `id` matches an old one. Found by reading the
   code; not reproduced.
-- **No limit on total feed size**; each message is limited to 1 MiB.
+- **No limit on total feed size**; each message is limited to 1 MiB, and images
+  only by disk space.
 
 ### Planned, not designed in detail
-- **Files and images:** upload route, streaming to a temporary folder on disk,
-  cleanup on exit and after a crash, previews, progress and cancel. `Item` will
-  need to describe a file.
+- **Video and other files:** can reuse `storage.Store`.
+- **Upload progress and cancel.**
 - **Devices:** automatic names with renaming, a connected list, sending to one
   device.
