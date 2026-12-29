@@ -36,7 +36,7 @@ One live feed. Anything a device drops in is seen by every connected device. The
 - Start with one command and stop with Ctrl+C.
 - Show a QR code and link in the terminal.
 - Serve the web app itself, with no internet connection needed.
-- Keep shared files in a temporary folder on disk, and delete it on exit. Also clear leftovers from a crashed run on the next start.
+- Keep shared files in a session folder inside the user's cache folder, on disk rather than in memory, and delete it on exit. Also clear leftovers from a crashed run on the next start.
 - Stream large files without loading them fully into memory.
 
 ### Web app
@@ -82,7 +82,7 @@ One live feed. Anything a device drops in is seen by every connected device. The
 - From running `outbox` to a phone joined takes under 30 seconds.
 - A photo appears on another device within a few seconds on a normal home network.
 - A 1 GB video transfers without the host running out of memory.
-- After Ctrl+C, no shared files remain in the host's temporary folder.
+- After Ctrl+C, no shared files remain in the host's session folder.
 - A new user can share something without reading any instructions.
 
 ## Later ideas

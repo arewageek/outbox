@@ -5,7 +5,9 @@
   tap to copy, reconnect)
 
 ## Todo List
-- [ ] Share images and files
+- [ ] Test image sharing on real phones, including an iPhone (HEIC)
+- [ ] Share video and other files
+- [ ] Upload progress and cancel
 - [ ] Show a session-ended notice when the host stops
 - [ ] Fix possible hidden messages after a host restart
 - [ ] Device names and connected list
@@ -16,4 +18,7 @@
 - [x] Product requirements (PRD.md)
 - [x] Monorepo setup, linting and CI
 - [x] Join by QR code and share text
+- [x] Share images
+- [x] Show own messages on the right
+- [x] Group images sent together
 - [x] dotbrain context layer, vision and blueprint

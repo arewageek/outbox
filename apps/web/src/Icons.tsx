@@ -73,3 +73,40 @@ export function ArrowDownIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function ImageIcon(props: IconProps) {
+  return (
+    <Icon width="18" height="18" {...props}>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+    </Icon>
+  )
+}
+
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon width="15" height="15" strokeWidth="2.1" {...props}>
+      <path d="M12 4v11" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M5 20h14" />
+    </Icon>
+  )
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon width="18" height="18" {...props}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Icon>
+  )
+}
+
+export function ChevronIcon(props: IconProps) {
+  return (
+    <Icon width="20" height="20" {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </Icon>
+  )
+}

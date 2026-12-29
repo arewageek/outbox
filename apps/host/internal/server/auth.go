@@ -1,11 +1,15 @@
 package server
 
 import (
+	"crypto/rand"
 	"crypto/subtle"
 	"net/http"
 )
 
-const keyCookie = "outbox_key"
+const (
+	keyCookie    = "outbox_key"
+	deviceCookie = "outbox_device" // tells a device's own items from others'
+)
 
 // join is the address in the QR code. It stores the key in a cookie, which
 // also removes the key from the browser's address bar.
@@ -15,14 +19,31 @@ func (s *server) join(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This link has expired. Scan the new QR code.", http.StatusUnauthorized)
 		return
 	}
+	setCookie(w, keyCookie, key)
+	// Scanning again must not turn a device into a new one.
+	if deviceID(r) == "" {
+		setCookie(w, deviceCookie, rand.Text())
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func setCookie(w http.ResponseWriter, name, value string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     keyCookie,
-		Value:    key,
+		Name:     name,
+		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// deviceID returns the ID given to the device when it joined, or "" if none.
+func deviceID(r *http.Request) string {
+	cookie, err := r.Cookie(deviceCookie)
+	if err != nil {
+		return ""
+	}
+	return cookie.Value
 }
 
 func (s *server) requireKey(next http.HandlerFunc) http.Handler {

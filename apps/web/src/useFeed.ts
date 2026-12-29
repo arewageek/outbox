@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react'
 
+export type SharedImage = {
+  id: string
+  name: string
+  group: string // the same for images sent together
+}
+
 export type Item = {
   id: number
   text: string
+  image?: SharedImage
   sentAt: string
+  mine: boolean // sent from this device
 }
 
 export type Status = 'connecting' | 'connected' | 'reconnecting' | 'expired'
