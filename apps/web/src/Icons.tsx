@@ -83,3 +83,13 @@ export function ImageIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon width="15" height="15" strokeWidth="2.1" {...props}>
+      <path d="M12 4v11" />
+      <path d="m7 11 5 5 5-5" />
+      <path d="M5 20h14" />
+    </Icon>
+  )
+}
