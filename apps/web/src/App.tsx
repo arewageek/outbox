@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Composer } from './Composer'
 import { FeedItem } from './FeedItem'
 import { ArrowDownIcon, OutboxMark } from './Icons'
+import { ImageBubble } from './ImageBubble'
 import { type Status, useFeed } from './useFeed'
 
 const statusStyles: Record<
@@ -138,8 +139,8 @@ export function App() {
                   Nothing shared yet
                 </p>
                 <p className="mt-1 mb-0 text-xs leading-relaxed text-subtle [text-wrap:pretty]">
-                  Type or paste below. Tap any message to copy — everything
-                  clears when the host stops.
+                  Type, paste or drop text and images. Tap a message to copy —
+                  everything clears when the host stops.
                 </p>
               </div>
             )}
@@ -149,9 +150,13 @@ export function App() {
             className="mt-auto m-0 flex list-none flex-col gap-1.5 p-0"
             aria-label="Shared messages"
           >
-            {items.map((item) => (
-              <FeedItem key={item.id} item={item} />
-            ))}
+            {items.map((item) =>
+              item.image ? (
+                <ImageBubble key={item.id} item={item} image={item.image} />
+              ) : (
+                <FeedItem key={item.id} item={item} />
+              ),
+            )}
           </ol>
         )}
         <div ref={bottomRef} className="h-px" aria-hidden="true" />

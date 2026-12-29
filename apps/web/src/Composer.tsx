@@ -7,8 +7,11 @@ import {
   useRef,
   useState,
 } from 'react'
+import { AttachButton } from './AttachButton'
 import { SendIcon } from './Icons'
 import { sendMessage } from './sendMessage'
+import { useImageSender } from './useImageSender'
+import { usePasteAndDrop } from './usePasteAndDrop'
 
 function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -33,6 +36,8 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const lastCompositionEnd = useRef<number | null>(null)
   const inputId = useId()
+  const images = useImageSender(onSent)
+  usePasteAndDrop(images.send)
 
   const canSend = connected && text.trim() !== '' && !sending
 
@@ -115,6 +120,21 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
           Not sent. Check your connection and try again.
         </p>
       )}
+      {images.error && (
+        <p
+          className="m-0 rounded-xl bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
+          role="alert"
+        >
+          {images.error}
+        </p>
+      )}
+      {images.pending > 0 && (
+        <p className="m-0 px-3 text-xs font-medium text-muted" role="status">
+          {images.pending === 1
+            ? 'Sending image…'
+            : `Sending ${images.pending} images…`}
+        </p>
+      )}
       {!failed && !connected && (
         <p
           className="m-0 rounded-xl bg-warn-soft px-3 py-1.5 text-xs font-medium text-warn ring-1 ring-inset ring-warn-ring"
@@ -126,7 +146,8 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
         </p>
       )}
 
-      <div className="flex items-end gap-1.5 rounded-[22px] bg-surface py-1.5 pr-1.5 pl-3.5 ring-1 ring-hairline-strong shadow-[0_2px_12px_rgb(0_0_0/0.05)] dark:shadow-[0_4px_16px_rgb(0_0_0/0.4)] transition-[box-shadow] duration-150 focus-within:ring-2 focus-within:ring-accent/65">
+      <div className="flex items-end gap-1.5 rounded-[22px] bg-surface py-1.5 pr-1.5 pl-1.5 ring-1 ring-hairline-strong shadow-[0_2px_12px_rgb(0_0_0/0.05)] dark:shadow-[0_4px_16px_rgb(0_0_0/0.4)] transition-[box-shadow] duration-150 focus-within:ring-2 focus-within:ring-accent/65">
+        <AttachButton disabled={!connected} onFiles={images.send} />
         <label htmlFor={inputId} className="sr-only">
           Message
         </label>
