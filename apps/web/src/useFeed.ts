@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
 
+export type SharedImage = {
+  id: string
+  name: string
+}
+
 export type Item = {
   id: number
   text: string
+  image?: SharedImage
   sentAt: string
 }
 

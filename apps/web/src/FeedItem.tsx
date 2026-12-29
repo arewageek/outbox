@@ -1,5 +1,6 @@
 import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { copyText } from './copyText'
+import { formatTime } from './formatTime'
 import { CheckIcon, CopyIcon } from './Icons'
 import { isSingleUrl, parseText } from './parseText'
 import type { Item } from './useFeed'
@@ -9,16 +10,6 @@ type CopyState = 'idle' | 'copied' | 'failed'
 const maxPreviewChars = 800
 const maxPreviewLines = 12
 const copiedResetMs = 1600
-
-const timeFormat = new Intl.DateTimeFormat(undefined, {
-  hour: 'numeric',
-  minute: '2-digit',
-})
-
-function formatTime(iso: string): string {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? '' : timeFormat.format(date)
-}
 
 export function FeedItem({ item }: { item: Item }) {
   const [copyState, setCopyState] = useState<CopyState>('idle')
