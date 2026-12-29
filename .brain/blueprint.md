@@ -63,6 +63,8 @@ apps/
         ├── usePasteAndDrop.ts files pasted or dropped on the page
         ├── AttachButton.tsx   image picker
         ├── ImageBubble.tsx    image preview, full view, Save
+        ├── ImageGroup.tsx     images sent together, Save all
+        ├── groupItems.ts      puts images sent together into one entry
         ├── formatTime.ts      time shown on bubbles
         ├── Composer.tsx       auto-growing input pill, IME-safe send
         ├── FeedItem.tsx       text message card, links, collapse, copy, time
@@ -103,7 +105,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `GET /join?key=K` | checks `K` | 303 to `/`, sets cookie | 401 |
 | `GET /api/events` | yes | 200 event stream | 401 |
 | `POST /api/messages` | yes | 201, empty body | 400, 401 |
-| `POST /api/images?name=N` | yes | 201, empty body | 400, 401, 415, 500 |
+| `POST /api/images?name=N&group=G` | yes | 201, empty body | 400, 401, 415, 500 |
 | `GET /api/images/{id}` | yes | 200 the image | 401, 404 |
 | `GET /` | no | static web app | 404 |
 
@@ -138,7 +140,7 @@ There is no database. The only record is `feed.Item`:
 
 ```json
 { "id": 1, "text": "hello", "sentAt": "2026-12-25T04:34:14.006+01:00" }
-{ "id": 2, "text": "", "image": { "id": "K7Q…", "name": "cat.png" },
+{ "id": 2, "text": "", "image": { "id": "K7Q…", "name": "cat.png", "group": "…" },
   "sentAt": "2026-12-29T13:39:00+01:00" }
 ```
 
@@ -264,6 +266,16 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
   original name. The time sits opposite.
 - The picker button is at the left of the composer. Pasting or dropping works
   anywhere on the page.
+
+### Image group (`ImageGroup.tsx` & `groupItems.ts`)
+- One pick, paste or drop is one group: every upload carries the same `group`.
+  The host stores it and does not interpret it.
+- Each image is still its own feed item, so it appears as it arrives and one
+  failure does not stop the rest. The web app collects them, at the position of
+  the first, even if another device's item arrived in between.
+- Two or more show as a two-column grid of squares. With an odd number the first
+  spans both. Each tile opens the full image and has its own Save button.
+- "Save all" starts one download per image, 300ms apart.
 
 ### Feed item (`FeedItem.tsx` & `parseText.ts`)
 - Tight, content-sized chat bubbles (`w-fit`, `max-w-[88%] sm:max-w-[82%]`)
