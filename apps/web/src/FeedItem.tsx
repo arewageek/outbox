@@ -80,13 +80,17 @@ export function FeedItem({ item }: { item: Item }) {
   )
 
   return (
-    <li className="group flex min-w-0 items-end gap-1.5 animate-message-in">
+    // Reversing the row puts my bubble on the right, with Copy to its left.
+    <li
+      className={`group flex min-w-0 items-end gap-1.5 animate-message-in ${item.mine ? 'flex-row-reverse' : ''}`}
+    >
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard copy is provided by the adjacent Copy button */}
       <article
         data-copied={isCopied}
         onClick={handleBubbleClick}
         className={[
-          'min-w-0 w-fit max-w-[88%] sm:max-w-[82%] rounded-[15px] rounded-bl-[4px] bg-surface px-3 py-1.5 cursor-pointer',
+          'min-w-0 w-fit max-w-[88%] sm:max-w-[82%] rounded-[15px] px-3 py-1.5 cursor-pointer',
+          item.mine ? 'rounded-br-[4px] bg-own' : 'rounded-bl-[4px] bg-surface',
           'ring-1 ring-inset shadow-[0_1px_1.5px_rgb(0_0_0/0.03)] dark:shadow-none',
           'transition-[box-shadow,background-color] duration-150',
           isCopied
@@ -119,7 +123,7 @@ export function FeedItem({ item }: { item: Item }) {
               {isCollapsed && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface via-surface/85 to-transparent"
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t to-transparent ${item.mine ? 'from-own via-own/85' : 'from-surface via-surface/85'}`}
                 />
               )}
             </div>
