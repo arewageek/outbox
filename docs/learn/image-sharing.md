@@ -26,6 +26,7 @@ No new package was added.
 | One folder per port | Only one host can hold a port, so leftovers are safe to delete |
 | `useEffectEvent` for paste and drop | The listeners are added once but always call the latest handler |
 | Fixed preview height | The feed does not jump while images load. Small images are enlarged |
+| `object-cover` on the preview | No empty strips around wide or tall images. Their edges are cropped in the preview only |
 
 ## Building on it
 

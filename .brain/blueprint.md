@@ -107,6 +107,9 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `GET /api/images/{id}` | yes | 200 the image | 401, 404 |
 | `GET /` | no | static web app | 404 |
 
+- **Device cookie:** `outbox_device`, a random ID set at join if absent, with
+  the same attributes. Each device receives items with `"mine": true` for its
+  own. A "device" here is a browser at one address.
 - **Cookie:** `outbox_key`, `Path=/`, `HttpOnly`, `SameSite=Strict`, no expiry
   (ends with the browser session). Not `Secure`, since traffic is HTTP.
 - The key is compared in constant time.
@@ -142,6 +145,7 @@ There is no database. The only record is `feed.Item`:
 `id` counts from 1 and restarts with each run.
 
 ### Feed (`feed.go`)
+- Each item records its sender, which is never sent to devices.
 - A mutex guards the item slice and the set of subscriber channels.
 - `AddText(text)` and `AddImage(image)` number the item, append it and send it
   to every subscriber without blocking.
@@ -254,7 +258,8 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
 
 ### Image item (`ImageBubble.tsx`)
 - A preview of fixed height, so the feed does not jump while images load. Small
-  images are enlarged.
+  images are enlarged. The preview fills its frame, so very wide or very tall
+  images are cropped; the full view shows everything.
 - Tapping it opens the full image in a new tab. Save downloads it under its
   original name. The time sits opposite.
 - The picker button is at the left of the composer. Pasting or dropping works
@@ -296,6 +301,8 @@ remain visually clear.
     primary controls (`#141416`).
   - Dark: obsidian matte canvas (`#0c0c0e`), lifted slate bubbles (`#17171b`),
     crisp zinc controls (`#f4f4f5`).
+  - Own items: on the right, soft blue (`--own`, `#e3ecfd` light, `#1d2a47`
+    dark), pointed corner and Copy button mirrored. Others stay on the left.
   - Semantic accents reserved for meaning: emerald (connected/copied), amber
     (connecting/reconnecting), crimson (expired/errors), blue (links & focus).
 - **Typography:** Offline system sans stack (`system-ui`, `-apple-system`,
@@ -351,6 +358,7 @@ and on pull requests.
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
   are rejected; a posted message is streamed; a quiet stream sends data at once.
+- `events_test.go`: only the sender sees an item as its own.
 - `images_test.go`: a shared image downloads unchanged; other files are
   rejected; the key is required.
 - `storage_test.go`: leftovers and the folder are removed; a failed save keeps
