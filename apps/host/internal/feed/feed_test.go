@@ -4,11 +4,11 @@ import "testing"
 
 func TestSubscribeReturnsHistoryThenUpdates(t *testing.T) {
 	f := New()
-	f.Add("before")
+	f.AddText("before")
 
 	history, updates, cancel := f.Subscribe()
 	defer cancel()
-	f.Add("after")
+	f.AddText("after")
 
 	if len(history) != 1 || history[0].Text != "before" {
 		t.Fatalf("history = %+v, want one item %q", history, "before")
@@ -24,7 +24,7 @@ func TestSlowSubscriberIsDropped(t *testing.T) {
 	defer cancel()
 
 	for range subscriberBuffer + 1 {
-		f.Add("item")
+		f.AddText("item")
 	}
 
 	received := 0
