@@ -19,4 +19,5 @@
 - [x] Monorepo setup, linting and CI
 - [x] Join by QR code and share text
 - [x] Share images
+- [x] Show own messages on the right
 - [x] dotbrain context layer, vision and blueprint

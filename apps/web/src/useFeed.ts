@@ -10,6 +10,7 @@ export type Item = {
   text: string
   image?: SharedImage
   sentAt: string
+  mine: boolean // sent from this device
 }
 
 export type Status = 'connecting' | 'connected' | 'reconnecting' | 'expired'
