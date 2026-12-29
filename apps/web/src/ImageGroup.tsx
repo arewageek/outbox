@@ -1,13 +1,11 @@
+import { useState } from 'react'
 import { formatTime } from './formatTime'
 import { DownloadIcon } from './Icons'
+import { ImageViewer, imageUrl } from './ImageViewer'
 import type { Item, SharedImage } from './useFeed'
 
 // Some browsers drop downloads that are started all at once.
 const downloadGapMs = 300
-
-function imageUrl(image: SharedImage): string {
-  return `/api/images/${image.id}`
-}
 
 async function saveAll(images: SharedImage[]) {
   for (const image of images) {
@@ -23,6 +21,7 @@ export function ImageGroup({ items }: { items: Item[] }) {
   const images = items.flatMap((item) => (item.image ? [item.image] : []))
   const [first] = items
   const oddCount = images.length % 2 === 1
+  const [viewing, setViewing] = useState<number | null>(null)
 
   return (
     <li
@@ -40,17 +39,17 @@ export function ImageGroup({ items }: { items: Item[] }) {
                 key={image.id}
                 className={`relative ${wide ? 'col-span-2 aspect-[2/1]' : 'aspect-square'}`}
               >
-                <a
-                  href={imageUrl(image)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => setViewing(index)}
+                  className="absolute inset-0 cursor-pointer"
                 >
                   <img
                     src={imageUrl(image)}
                     alt={name}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="h-full w-full object-cover"
                   />
-                </a>
+                </button>
                 <a
                   href={imageUrl(image)}
                   download={name}
@@ -76,6 +75,14 @@ export function ImageGroup({ items }: { items: Item[] }) {
           </time>
         </figcaption>
       </figure>
+      {viewing !== null && (
+        <ImageViewer
+          images={images}
+          index={viewing}
+          onIndexChange={setViewing}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </li>
   )
 }
