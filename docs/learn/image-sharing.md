@@ -16,6 +16,19 @@ item pointing to it. Other devices load it from the host.
 
 No new package was added.
 
+## Grouping (read 2026-12-30)
+
+Tailwind CSS: [grid-template-columns](https://tailwindcss.com/docs/grid-template-columns),
+[grid-column](https://tailwindcss.com/docs/grid-column),
+[aspect-ratio](https://tailwindcss.com/docs/aspect-ratio).
+
+- The group tag travels with each upload, so images still arrive one by one.
+- "Save all" clicks one download link per image. A ZIP would be a single
+  download, but phones need it unzipped before the photos can be used.
+- Unverified: whether phone browsers allow several downloads from one tap.
+  iPhone Safari may keep only one. To check, send three photos and tap
+  "Save all". If it fails, serve a ZIP from the host with Go's `archive/zip`.
+
 ## Design decisions
 
 | Decision | Why |

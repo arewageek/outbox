@@ -20,4 +20,5 @@
 - [x] Join by QR code and share text
 - [x] Share images
 - [x] Show own messages on the right
+- [x] Group images sent together
 - [x] dotbrain context layer, vision and blueprint

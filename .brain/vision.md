@@ -62,6 +62,7 @@ There is no business model. Outbox is MIT-licensed and free.
 | Tap to copy | Built |
 | Reconnect and catch up | Built |
 | Share images, several at once | Built |
+| Group images sent together, save one or all | Built |
 | Videos and other files | Planned |
 | Send to one device | Planned |
 | Device names and who is connected | Planned |
