@@ -16,6 +16,8 @@ type Item struct {
 	Text   string    `json:"text"`
 	Image  *Image    `json:"image,omitempty"`
 	SentAt time.Time `json:"sentAt"`
+	// Sender identifies the sending device. It is never sent to devices.
+	Sender string `json:"-"`
 }
 
 // Image points to a shared image. Its bytes are stored outside the feed.
@@ -37,13 +39,13 @@ func New() *Feed {
 }
 
 // AddText shares a text message.
-func (f *Feed) AddText(text string) Item {
-	return f.add(Item{Text: text})
+func (f *Feed) AddText(sender, text string) Item {
+	return f.add(Item{Sender: sender, Text: text})
 }
 
 // AddImage shares an image that is already stored.
-func (f *Feed) AddImage(image Image) Item {
-	return f.add(Item{Image: &image})
+func (f *Feed) AddImage(sender string, image Image) Item {
+	return f.add(Item{Sender: sender, Image: &image})
 }
 
 // add numbers an item, appends it and sends it to every subscriber.

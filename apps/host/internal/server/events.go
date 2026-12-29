@@ -16,6 +16,7 @@ const keepAlive = 15 * time.Second
 // streamEvents sends the feed as Server-Sent Events: first what is already
 // there, then each new item, until the device disconnects.
 func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
+	device := deviceID(r)
 	history, updates, cancel := s.feed.Subscribe()
 	defer cancel()
 
@@ -30,7 +31,7 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, item := range history {
-		if err := writeEvent(w, item); err != nil {
+		if err := writeEvent(w, item, device); err != nil {
 			return
 		}
 	}
@@ -46,7 +47,7 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case item, ok := <-updates:
-			if !ok || writeEvent(w, item) != nil {
+			if !ok || writeEvent(w, item, device) != nil {
 				return
 			}
 		case <-ticker.C:
@@ -63,8 +64,15 @@ func writeComment(w io.Writer, text string) error {
 	return err
 }
 
-func writeEvent(w io.Writer, item feed.Item) error {
-	data, err := json.Marshal(item)
+// event is an item as one particular device receives it.
+type event struct {
+	feed.Item
+	Mine bool `json:"mine"`
+}
+
+func writeEvent(w io.Writer, item feed.Item, device string) error {
+	mine := device != "" && item.Sender == device
+	data, err := json.Marshal(event{Item: item, Mine: mine})
 	if err != nil {
 		return err
 	}
