@@ -93,3 +93,20 @@ export function DownloadIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon width="18" height="18" {...props}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Icon>
+  )
+}
+
+export function ChevronIcon(props: IconProps) {
+  return (
+    <Icon width="20" height="20" {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </Icon>
+  )
+}

@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { formatTime } from './formatTime'
+import { ImageViewer, imageUrl } from './ImageViewer'
 import type { Item, SharedImage } from './useFeed'
 
 type ImageBubbleProps = {
@@ -7,7 +9,8 @@ type ImageBubbleProps = {
 }
 
 export function ImageBubble({ item, image }: ImageBubbleProps) {
-  const url = `/api/images/${image.id}`
+  const [viewing, setViewing] = useState(false)
+  const url = imageUrl(image)
   const name = image.name || 'image'
 
   return (
@@ -17,14 +20,18 @@ export function ImageBubble({ item, image }: ImageBubbleProps) {
       <figure
         className={`m-0 max-w-[88%] overflow-hidden rounded-[15px] ring-1 ring-hairline sm:max-w-[82%] ${item.mine ? 'rounded-br-[4px] bg-own' : 'rounded-bl-[4px] bg-surface'}`}
       >
-        <a href={url} target="_blank" rel="noopener noreferrer">
+        <button
+          type="button"
+          onClick={() => setViewing(true)}
+          className="block w-full cursor-pointer"
+        >
           {/* A fixed height keeps the feed from jumping as images load. */}
           <img
             src={url}
             alt={name}
             className="block h-56 w-auto min-w-32 max-w-full object-cover"
           />
-        </a>
+        </button>
         <figcaption className="flex items-center justify-between gap-3 px-3 py-1 text-[11px] leading-4">
           <a
             href={url}
@@ -38,6 +45,14 @@ export function ImageBubble({ item, image }: ImageBubbleProps) {
           </time>
         </figcaption>
       </figure>
+      {viewing && (
+        <ImageViewer
+          images={[image]}
+          index={0}
+          onIndexChange={() => {}}
+          onClose={() => setViewing(false)}
+        />
+      )}
     </li>
   )
 }
