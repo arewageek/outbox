@@ -10,8 +10,7 @@ trap 'rm -rf "$root"' EXIT
 chmod 755 "$root" # mktemp makes it private, and the package would keep that
 
 mkdir -p bin "$root/usr/bin"
-(cd apps/host && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
-  -ldflags "-s -w -X main.version=$version" -o "$root/usr/bin/outbox" ./cmd/outbox)
+packaging/build-host.sh linux amd64 "$version" "$root/usr/bin/outbox"
 
 install -Dm644 packaging/ubuntu/outbox.desktop "$root/usr/share/applications/outbox.desktop"
 install -Dm644 packaging/icon/outbox.svg "$root/usr/share/icons/hicolor/scalable/apps/outbox.svg"

@@ -6,7 +6,6 @@ cd "$(dirname "$0")/../.."
 
 version=$1
 mkdir -p bin
-(cd apps/host && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath \
-  -ldflags "-s -w -X main.version=$version" -o ../../bin/outbox.exe ./cmd/outbox)
+packaging/build-host.sh windows amd64 "$version" "$PWD/bin/outbox.exe"
 
 "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "-dVersion=$version" packaging/windows/outbox.iss

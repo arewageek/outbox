@@ -12,8 +12,7 @@ contents=$disk/Outbox.app/Contents
 mkdir -p bin "$contents/MacOS" "$contents/Resources"
 
 for arch in amd64 arm64; do
-  (cd apps/host && CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath \
-    -ldflags "-s -w -X main.version=$version" -o "$root/outbox-$arch" ./cmd/outbox)
+  packaging/build-host.sh darwin "$arch" "$version" "$root/outbox-$arch"
 done
 # One program that runs on both Intel and Apple chips.
 lipo -create "$root/outbox-amd64" "$root/outbox-arm64" -output "$contents/MacOS/outbox"
