@@ -52,6 +52,8 @@ There is no business model. Outbox is MIT-licensed and free.
   It reconnects and receives what it missed.
 - A device that joins late sees what was already shared with everyone.
 - Scanning the code is enough to join. There is no approval step.
+- A device can ask to be remembered. It then joins later sessions without
+  scanning.
 
 ### Status
 
@@ -60,6 +62,8 @@ There is no business model. Outbox is MIT-licensed and free.
 | Join by QR code or link | Built |
 | Share text with every device | Built |
 | Tap to copy | Built |
+| Same link on any Wi-Fi, by computer name | Built |
+| Remember a device, so it need not scan again | Built |
 | Reconnect and catch up | Built |
 | Share images, several at once | Built |
 | Group images sent together, save one or all | Built |

@@ -39,6 +39,7 @@ apps/
 │   ├── cmd/outbox/web.go      serves the built web app, or proxies to Vite
 │   └── internal/
 │       ├── feed/              items and subscribers, plus tests
+│       ├── devices/           remembered devices, plus tests
 │       ├── storage/           shared files on disk, plus tests
 │       ├── network/
 │       │   ├── name.go        the name devices use, plus tests
@@ -47,6 +48,7 @@ apps/
 │       ├── server/
 │       │   ├── server.go      routes
 │       │   ├── auth.go        join, session key, key check
+│       │   ├── remember.go    lets a device in without scanning
 │       │   ├── messages.go    POST a message
 │       │   ├── files.go       upload and download files
 │       │   ├── filetype.go    which files are safe to show
@@ -61,6 +63,8 @@ apps/
         ├── main.tsx           renders App, loads styles
         ├── App.tsx            puts the header, feed and composer together
         ├── Header.tsx         title and connection status
+        ├── RememberPrompt.tsx asks once whether to remember this device
+        ├── rememberDevice.ts  POST helper
         ├── Icons.tsx          minimal inline SVG stroke icons
         ├── styles.css
         ├── feed/              what is shown
@@ -141,6 +145,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `POST /api/messages` | yes | 201, empty body | 400, 401 |
 | `POST /api/files?name=N&group=G` | yes | 201, empty body | 400, 401, 500 |
 | `GET /api/files/{id}` | yes | 200 the file, 206 a part | 401, 404, 500 |
+| `POST /api/remember` | yes | 204, sets cookies | 401, 500 |
 | `GET /` | no | static web app | 404 |
 
 - **Device cookie:** `outbox_device`, a random ID set at join if absent, with
@@ -157,6 +162,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
   - `The upload was interrupted.`
   - `Could not save the file.`
   - `Could not read the file.`
+  - `Could not remember this device.`
 - **Send body:** `{"text": "..."}`. The whole body is limited to 1 MiB. Text that
   is only whitespace is rejected. Text is stored as sent, not trimmed.
 
@@ -204,7 +210,7 @@ There is no database. The only record is `feed.Item`:
 
 | Event | Sent | Data |
 |---|---|---|
-| `session` | first, on every connection | random ID, new on each run |
+| `session` | first, on every connection | JSON: `id`, random and new on each run; `remembered` |
 | `item` | the history, then each new item | item JSON |
 | `ended` | when the host shuts down | none |
 
@@ -246,27 +252,46 @@ and does not stop the rest.
 2. The browser retries by itself and the host replays the history.
 3. Already shown items are skipped by `id`.
 
+### Remember a device
+1. A card above the composer asks "Skip scanning next time?". "Not now" hides it
+   for the session. "Remember" sends `POST /api/remember`. The host creates a random
+   key, saves its hash with the date, and sets it as the `outbox_remember`
+   cookie for 30 days. The device cookie then lasts as long.
+2. `requireKey` accepts either the session key or a remembered key.
+3. Every time a remembered device connects, its 30 days start again.
+4. `outbox forget` deletes the file. The host reads it for every check, so a
+   running host notices too. A page that is already open keeps its stream until
+   it reconnects or the host stops.
+
+The file is `outbox/devices.json` in the user's config folder, readable only by
+the user. It is the only thing kept between sessions.
+
 ### Host stop
 1. Ctrl+C makes the host send `ended` on every stream before it closes.
-2. The web app stops reconnecting and shows "Session ended". Items stay
-   readable, and the composer becomes a notice to scan the new QR code.
+2. The web app shows "Session ended". Items stay readable, and the composer
+   becomes a notice: a remembered device is told that it rejoins by itself,
+   others to scan the new QR code.
+3. The browser keeps trying to reconnect in the background.
 
 A crash, a power cut or a sleeping phone means no `ended` arrives. The device
 shows "Reconnecting…" until a new session answers.
 
 ### Host restart
-1. A device still reconnecting is refused with 401 if its key is old, and shows
-   "Session ended". With an empty feed it shows "Not joined" instead.
-2. If the same browser joined again in another tab, the new cookie lets the old
-   tab in. Its `session` differs, so it clears the old items and shows the new
-   session from the start.
+1. A remembered device gets back in by itself, if its page is still open.
+2. Any other device is refused with 401 and stops trying. With an empty feed it
+   shows "Not joined".
+3. If the same browser joined again in another tab, the new cookie lets the old
+   tab in too.
+4. A device that gets in sees a different `session`, so it clears the old items
+   and shows the new session from the start.
 
 ## 4. Web App
 
 ### State
 | Where | State |
 |---|---|
-| `useFeed` | `items`, `session`, `status` |
+| `useFeed` | `items`, `session`, `status`, `remembered` |
+| `RememberPrompt` | `state`, `declined` |
 | `useFeedScroll` | `unseenCount` (plus scroll refs) |
 | `Composer` | `text`, `sending`, `failed` |
 | `useFileSender` | `upload`, `error` (plus the queue) |
@@ -447,6 +472,9 @@ and on pull requests.
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
   are rejected; a posted message is streamed.
+- `devices_test.go`: devices survive a restart, expire and can be forgotten; keys
+  are not stored.
+- `remember_test.go`: only remembered devices join the next session.
 - `events_test.go`: only the sender sees an item as its own; each run has its own
   session, sent at once; devices are told when the host stops.
 - `files_test.go`: a shared file downloads unchanged; only known images and
