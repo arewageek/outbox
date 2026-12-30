@@ -6,11 +6,12 @@ const nearBottomPx = 120
  * Keeps the newest item in view, unless the user has scrolled up to read. Then
  * it counts what they have not seen.
  */
-export function useFeedScroll(itemCount: number) {
+export function useFeedScroll(itemCount: number, session: string) {
   const [unseenCount, setUnseenCount] = useState(0)
   const bottomRef = useRef<HTMLDivElement>(null)
   const nearBottomRef = useRef(true)
   const previousCountRef = useRef(0)
+  const previousSessionRef = useRef(session)
   const justSentRef = useRef(false)
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
@@ -31,6 +32,12 @@ export function useFeedScroll(itemCount: number) {
   }, [])
 
   useEffect(() => {
+    if (session !== previousSessionRef.current) {
+      previousSessionRef.current = session
+      previousCountRef.current = 0
+      setUnseenCount(0)
+    }
+
     const added = itemCount - previousCountRef.current
     if (added <= 0) return
 
@@ -49,7 +56,7 @@ export function useFeedScroll(itemCount: number) {
     }
 
     setUnseenCount((count) => count + added)
-  }, [itemCount, scrollToBottom])
+  }, [itemCount, session, scrollToBottom])
 
   function scrollToSent() {
     justSentRef.current = true
