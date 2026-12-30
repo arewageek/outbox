@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -17,12 +19,20 @@ const testKey = "secret"
 
 func newTestServer(t *testing.T) (*httptest.Server, *http.Client) {
 	t.Helper()
+	return newStoppableServer(t, context.Background())
+}
+
+// newStoppableServer runs until ctx is cancelled, as the real host does.
+func newStoppableServer(t *testing.T, ctx context.Context) (*httptest.Server, *http.Client) {
+	t.Helper()
 	files, err := storage.Open(filepath.Join(t.TempDir(), "files"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { files.Close() })
-	ts := httptest.NewServer(New(feed.New(), files, testKey, http.NotFoundHandler()))
+	ts := httptest.NewUnstartedServer(New(feed.New(), files, testKey, http.NotFoundHandler()))
+	ts.Config.BaseContext = func(net.Listener) context.Context { return ctx }
+	ts.Start()
 	t.Cleanup(ts.Close)
 
 	jar, err := cookiejar.New(nil)

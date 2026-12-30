@@ -39,6 +39,11 @@ export function useFeed() {
       )
     })
 
+    events.addEventListener('ended', () => {
+      events.close() // otherwise the browser keeps trying to reconnect
+      setStatus('expired')
+    })
+
     events.onerror = () => {
       // The browser gives up only when the host refuses us, which means our
       // key belongs to an earlier session. Otherwise it keeps retrying.
