@@ -184,10 +184,16 @@ There is no database. The only record is `feed.Item`:
 
 ### Event stream (`events.go`)
 - Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`.
-- Sends the comment `: connected` at once, so no client waits for the first
-  keep-alive to see the stream as open.
-- Sends the history, then each new item, as `data: <item JSON>` followed by a
-  blank line. Flushes after each.
+- Every event has a name:
+
+| Event | Sent | Data |
+|---|---|---|
+| `session` | first, on every connection | random ID, new on each run |
+| `item` | the history, then each new item | item JSON |
+| `ended` | when the host shuts down | none |
+
+- `session` also makes clients see the stream as open at once, instead of
+  waiting for the first keep-alive.
 - Every 15s sends the comment `: keep-alive`.
 - Ends when the client leaves, the host shuts down, a write fails or the
   subscriber was dropped.
@@ -220,23 +226,31 @@ waiting. Cancel stops that file and the next one starts. A failed file shows why
 and does not stop the rest.
 
 ### Reconnect
-1. The connection drops; status becomes "Disconnected. Retrying…".
+1. The connection drops; status becomes "Reconnecting…".
 2. The browser retries by itself and the host replays the history.
 3. Already shown items are skipped by `id`.
 
+### Host stop
+1. Ctrl+C makes the host send `ended` on every stream before it closes.
+2. The web app stops reconnecting and shows "Session ended". Items stay
+   readable, and the composer becomes a notice to scan the new QR code.
+
+A crash, a power cut or a sleeping phone means no `ended` arrives. The device
+shows "Reconnecting…" until a new session answers.
+
 ### Host restart
-1. The old key is refused with 401, so the browser stops retrying.
-2. Status becomes "Session ended" in the top bar. If the feed is empty, a
-   centered "Not joined" card prompts to scan the QR code; if messages are
-   already on screen, they remain readable/copyable and the composer is replaced
-   by a bottom notice to scan the new QR code.
+1. A device still reconnecting is refused with 401 if its key is old, and shows
+   "Session ended". With an empty feed it shows "Not joined" instead.
+2. If the same browser joined again in another tab, the new cookie lets the old
+   tab in. Its `session` differs, so it clears the old items and shows the new
+   session from the start.
 
 ## 4. Web App
 
 ### State
 | Where | State |
 |---|---|
-| `useFeed` | `items`, `status` |
+| `useFeed` | `items`, `session`, `status` |
 | `useFeedScroll` | `unseenCount` (plus scroll refs) |
 | `Composer` | `text`, `sending`, `failed` |
 | `useFileSender` | `upload`, `error` (plus the queue) |
@@ -416,8 +430,9 @@ and on pull requests.
 ### Tests
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
-  are rejected; a posted message is streamed; a quiet stream sends data at once.
-- `events_test.go`: only the sender sees an item as its own.
+  are rejected; a posted message is streamed.
+- `events_test.go`: only the sender sees an item as its own; each run has its own
+  session, sent at once; devices are told when the host stops.
 - `files_test.go`: a shared file downloads unchanged; only known images and
   videos open in the browser; the key is required.
 - `storage_test.go`: leftovers and the folder are removed; a failed save keeps
@@ -428,13 +443,8 @@ and on pull requests.
 ## 7. Known gaps and planned work
 
 ### Gaps in what is built
-- **Host stop is not announced.** Devices show "Disconnected. Retrying…" until a
-  new session refuses their key. The PRD asks for a session-ended notice.
-- **Old messages stay on screen** after a session expires, until reload.
-- **Possible hidden messages after a restart.** If a browser gets the new cookie
-  (another tab joins) while an old tab is still retrying, the old tab reconnects
-  and skips new messages whose `id` matches an old one. Found by reading the
-  code; not reproduced.
+- **Old messages stay on screen** after a session ends, until reload. This is
+  intended, so they can still be copied.
 - **No limit on total feed size**; each message is limited to 1 MiB, and files
   only by disk space.
 
