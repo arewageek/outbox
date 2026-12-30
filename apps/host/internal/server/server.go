@@ -24,14 +24,18 @@ type server struct {
 func New(items *feed.Feed, files *storage.Store, remembered *devices.Store, key string, web http.Handler) http.Handler {
 	s := &server{feed: items, files: files, devices: remembered, key: key, session: rand.Text()}
 
+	// Every route here needs the key.
+	api := http.NewServeMux()
+	api.HandleFunc("GET /events", s.streamEvents)
+	api.HandleFunc("POST /messages", s.postMessage)
+	api.HandleFunc("POST /files", s.postFile)
+	api.HandleFunc("GET /files/{id}", s.getFile)
+	api.HandleFunc("POST /remember", s.postRemember)
+	api.HandleFunc("DELETE /remember", s.deleteRemember)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /join", s.join)
-	mux.Handle("GET /api/events", s.requireKey(s.streamEvents))
-	mux.Handle("POST /api/messages", s.requireKey(s.postMessage))
-	mux.Handle("POST /api/files", s.requireKey(s.postFile))
-	mux.Handle("GET /api/files/{id}", s.requireKey(s.getFile))
-	mux.Handle("POST /api/remember", s.requireKey(s.postRemember))
-	mux.Handle("DELETE /api/remember", s.requireKey(s.deleteRemember))
-	mux.Handle("GET /", web)
+	mux.Handle("/api/", http.StripPrefix("/api", s.requireKey(api.ServeHTTP)))
+	mux.Handle("/", web)
 	return mux
 }
