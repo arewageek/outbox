@@ -14,7 +14,23 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # to see whether the tag is on main
+      - id: version
+        run: |
+          version=$(packaging/release-version.sh "$TAG")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
   installer:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -45,12 +61,9 @@ jobs:
       - run: go test ./...
         working-directory: apps/host
       - name: Build the installer
-        run: |
-          version=0.0.0 # not a release
-          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; fi
-          packaging/${{ matrix.system }}/build.sh "$version"
+        run: packaging/${{ matrix.system }}/build.sh "${{ needs.version.outputs.version }}"
       - name: Install and open Outbox
-        run: packaging/${{ matrix.system }}/test.sh
+        run: packaging/${{ matrix.system }}/test.sh "${{ needs.version.outputs.version }}"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.system }}
