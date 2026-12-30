@@ -74,12 +74,19 @@ export function ArrowDownIcon(props: IconProps) {
   )
 }
 
-export function ImageIcon(props: IconProps) {
+export function AttachIcon(props: IconProps) {
   return (
     <Icon width="18" height="18" {...props}>
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <circle cx="9" cy="9" r="2" />
-      <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+      <path d="m21 11.5-8.6 8.6a5.6 5.6 0 0 1-8-8L13 3.5a3.8 3.8 0 0 1 5.3 5.3l-8.6 8.6a1.9 1.9 0 0 1-2.7-2.7l7.9-7.9" />
+    </Icon>
+  )
+}
+
+export function FileIcon(props: IconProps) {
+  return (
+    <Icon width="22" height="22" {...props}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
     </Icon>
   )
 }
