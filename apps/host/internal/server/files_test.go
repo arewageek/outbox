@@ -1,13 +1,10 @@
 package server
 
 import (
-	"bufio"
 	"bytes"
-	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/arewageek/outbox/apps/host/internal/feed"
@@ -23,31 +20,6 @@ func postFile(t *testing.T, ts *httptest.Server, client *http.Client, content []
 	return status(t, resp, err)
 }
 
-// firstEvent reads the first item from the feed.
-func firstEvent(t *testing.T, ts *httptest.Server, client *http.Client) event {
-	t.Helper()
-	resp, err := client.Get(ts.URL + "/api/events")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-
-	lines := bufio.NewScanner(resp.Body)
-	for lines.Scan() {
-		data, ok := strings.CutPrefix(lines.Text(), "data: ")
-		if !ok {
-			continue
-		}
-		var item event
-		if err := json.Unmarshal([]byte(data), &item); err != nil {
-			t.Fatal(err)
-		}
-		return item
-	}
-	t.Fatal("the stream ended without an item")
-	return event{}
-}
-
 func TestSharedFileCanBeDownloaded(t *testing.T) {
 	ts, client := newTestServer(t)
 	join(t, ts, client)
@@ -55,7 +27,7 @@ func TestSharedFileCanBeDownloaded(t *testing.T) {
 	if got := postFile(t, ts, client, testImage); got != http.StatusCreated {
 		t.Fatalf("post status = %d, want 201", got)
 	}
-	file := firstEvent(t, ts, client).File
+	file := firstItem(t, ts, client).File
 	want := feed.File{ID: file.ID, Name: "cat.png", Kind: feed.KindImage, Size: int64(len(testImage)), Group: "holiday"}
 	if *file != want {
 		t.Fatalf("file = %+v, want %+v", *file, want)
@@ -94,7 +66,7 @@ func TestOnlyKnownTypesOpenInTheBrowser(t *testing.T) {
 			if got := postFile(t, ts, client, []byte(test.content)); got != http.StatusCreated {
 				t.Fatalf("post status = %d, want 201", got)
 			}
-			file := firstEvent(t, ts, client).File
+			file := firstItem(t, ts, client).File
 			if file.Kind != test.kind {
 				t.Errorf("kind = %q, want %q", file.Kind, test.kind)
 			}

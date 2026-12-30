@@ -13,8 +13,8 @@ import (
 // keepAlive stops idle connections from being closed along the way.
 const keepAlive = 15 * time.Second
 
-// streamEvents sends the feed as Server-Sent Events: first what is already
-// there, then each new item, until the device disconnects.
+// streamEvents sends the feed as Server-Sent Events: the session, what is
+// already there, then each new item, until the device disconnects.
 func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	device := deviceID(r)
 	history, updates, cancel := s.feed.Subscribe()
@@ -24,14 +24,14 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	stream := http.NewResponseController(w)
 
-	// Some clients do not report the stream as open until data arrives, which
-	// on a quiet feed would be the first keep-alive.
-	if err := writeComment(w, "connected"); err != nil {
+	// Sent at once, also because some clients do not report the stream as open
+	// until data arrives.
+	if err := writeEvent(w, "session", s.session); err != nil {
 		return
 	}
 
 	for _, item := range history {
-		if err := writeEvent(w, item, device); err != nil {
+		if err := writeItem(w, item, device); err != nil {
 			return
 		}
 	}
@@ -47,35 +47,39 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case item, ok := <-updates:
-			if !ok || writeEvent(w, item, device) != nil {
+			if !ok || writeItem(w, item, device) != nil {
 				return
 			}
 		case <-ticker.C:
-			if err := writeComment(w, "keep-alive"); err != nil {
+			if err := writeKeepAlive(w); err != nil {
 				return
 			}
 		}
 	}
 }
 
-// writeComment sends a line that browsers receive and ignore.
-func writeComment(w io.Writer, text string) error {
-	_, err := fmt.Fprintf(w, ": %s\n\n", text)
+// writeKeepAlive sends a comment, which browsers receive and ignore.
+func writeKeepAlive(w io.Writer) error {
+	_, err := fmt.Fprint(w, ": keep-alive\n\n")
 	return err
 }
 
-// event is an item as one particular device receives it.
-type event struct {
+func writeEvent(w io.Writer, name, data string) error {
+	_, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, data)
+	return err
+}
+
+// receivedItem is an item as one particular device receives it.
+type receivedItem struct {
 	feed.Item
 	Mine bool `json:"mine"`
 }
 
-func writeEvent(w io.Writer, item feed.Item, device string) error {
+func writeItem(w io.Writer, item feed.Item, device string) error {
 	mine := device != "" && item.Sender == device
-	data, err := json.Marshal(event{Item: item, Mine: mine})
+	data, err := json.Marshal(receivedItem{Item: item, Mine: mine})
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(w, "data: %s\n\n", data)
-	return err
+	return writeEvent(w, "item", string(data))
 }
