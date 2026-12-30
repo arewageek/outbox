@@ -59,12 +59,12 @@ func run(host string, port int, devServer string) error {
 	}
 
 	// Opened only once the port is ours, so that starting a second host cannot
-	// delete the images of the first.
-	images, err := openImageStore(port)
+	// delete the files of the first.
+	files, err := openFileStore(port)
 	if err != nil {
-		return fmt.Errorf("could not prepare the image folder: %w", err)
+		return fmt.Errorf("could not prepare the folder for shared files: %w", err)
 	}
-	defer images.Close()
+	defer files.Close()
 
 	// SIGHUP is sent when the terminal is closed.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
@@ -72,7 +72,7 @@ func run(host string, port int, devServer string) error {
 
 	key := rand.Text()
 	httpServer := &http.Server{
-		Handler:           server.New(feed.New(), images, key, web),
+		Handler:           server.New(feed.New(), files, key, web),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Cancelling ctx also ends the open event streams, so shutdown is quick.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -100,9 +100,9 @@ func run(host string, port int, devServer string) error {
 	return nil
 }
 
-// openImageStore uses one folder per port. Only one host can hold a port, so
+// openFileStore uses one folder per port. Only one host can hold a port, so
 // whatever is already there was left by a run that did not stop cleanly.
-func openImageStore(port int) (*storage.Store, error) {
+func openFileStore(port int) (*storage.Store, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return nil, err
