@@ -36,6 +36,9 @@ Open Outbox from your apps. A terminal window shows a QR code.
 Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C or close the
 window to end the session, which clears everything shared.
 
+To add another device, tap "Connected" on one that already joined. It shows the
+QR code and lets you copy the link.
+
 To send files, tap the paperclip, or paste or drop them into the page. Any type
 and size works, as long as this computer has room. While Outbox runs they are
 kept in your user cache folder, under `outbox/<port>`, and deleted when it stops.

@@ -53,6 +53,7 @@ apps/
 │       │   ├── server.go      routes
 │       │   ├── auth.go        join, session key, key check
 │       │   ├── remember.go    lets a device in without scanning
+│       │   ├── joinlink.go    join link and QR code for the web app
 │       │   ├── messages.go    POST a message
 │       │   ├── files.go       upload and download files
 │       │   ├── filetype.go    which files are safe to show
@@ -68,7 +69,10 @@ apps/
         ├── App.tsx            puts the header, feed and composer together
         ├── Header.tsx         title bar
         ├── StatusIndicator.tsx connection status
-        ├── DeviceMenu.tsx     lets a remembered device forget itself
+        ├── DeviceMenu.tsx     opens from the connection status
+        ├── AddDevice.tsx      QR code and link for another device
+        ├── ForgetDevice.tsx   lets a remembered device forget itself
+        ├── fetchJoinLink.ts   gets the link and QR code
         ├── RememberPrompt.tsx asks once whether to remember this device
         ├── rememberDevice.ts  asks the host to remember or forget
         ├── promptDeclined.ts  keeps "Not now" for the session
@@ -154,6 +158,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `POST /api/messages` | yes | 201, empty body | 400, 401 |
 | `POST /api/files?name=N&group=G` | yes | 201, empty body | 400, 401, 500 |
 | `GET /api/files/{id}` | yes | 200 the file, 206 a part | 401, 404, 500 |
+| `GET /api/join-link` | yes | 200, JSON: `link`, `qr` (PNG in base64) | 401, 500 |
 | `POST /api/remember` | yes | 204, sets cookies | 401, 500 |
 | `DELETE /api/remember` | yes | 204, sets cookies | 401, 500 |
 | `GET /` | no | static web app | 404 |
@@ -172,6 +177,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
   - `The upload was interrupted.`
   - `Could not save the file.`
   - `Could not read the file.`
+  - `Could not create the QR code.`
   - `Could not remember this device.`
   - `Could not forget this device.`
 - **Send body:** `{"text": "..."}`. The whole body is limited to 1 MiB. Text that
@@ -238,6 +244,11 @@ There is no database. The only record is `feed.Item`:
 2. The host checks `K`, sets the cookie and redirects to `/`, which removes the
    key from the address bar.
 3. The app opens `/api/events`; the cookie is sent automatically.
+
+### Add another device
+1. Tapping "Connected" opens `DeviceMenu`, which loads `/api/join-link`.
+2. It shows the QR code, and "Copy link" copies the same link.
+3. The other device joins as above. The link stops working when the host stops.
 
 ### Send and receive
 1. `Composer` calls `sendMessage`, which POSTs the text.
@@ -509,6 +520,7 @@ See [releases.md](../docs/learn/releases.md).
 - `devices_test.go`: devices survive a restart, expire and can be forgotten,
   alone or all at once; keys are not stored; a damaged file is reported.
 - `run_test.go`: a taken port is explained; other errors are kept.
+- `joinlink_test.go`: a joined device gets the link and QR code; strangers do not.
 - `remember_test.go`: only remembered devices join the next session;
   a device can forget itself.
 - `events_test.go`: only the sender sees an item as its own; each run has its own

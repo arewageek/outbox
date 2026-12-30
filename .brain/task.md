@@ -22,4 +22,5 @@
 - [x] Fix hidden messages after a host restart
 - [x] Reach the host by name on the local network
 - [x] Remember devices, so they need not scan again
+- [x] Show the QR code in the web app
 - [x] dotbrain context layer, vision and blueprint

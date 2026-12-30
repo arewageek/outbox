@@ -64,6 +64,7 @@ There is no business model. Outbox is MIT-licensed and free.
 | Tap to copy | Built |
 | Same link on any Wi-Fi, by computer name | Built |
 | Remember a device, so it need not scan again | Built |
+| Add a device from any joined device | Built |
 | Installers for Windows, Mac and Ubuntu | In progress |
 | Reconnect and catch up | Built |
 | Share images, several at once | Built |
