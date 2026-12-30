@@ -1,24 +1,25 @@
 import { useState } from 'react'
 import { DownloadIcon } from '../Icons'
 import { Bubble, BubbleFooter } from './Bubble'
-import { ImageViewer, imageUrl } from './ImageViewer'
-import type { Item, SharedImage } from './useFeed'
+import { ImageViewer } from './ImageViewer'
+import { fileUrl, type SharedFile } from './sharedFile'
+import type { Item } from './useFeed'
 
 // Some browsers drop downloads that are started all at once.
 const downloadGapMs = 300
 
-async function saveAll(images: SharedImage[]) {
+async function saveAll(images: SharedFile[]) {
   for (const image of images) {
     const link = document.createElement('a')
-    link.href = imageUrl(image)
-    link.download = image.name || 'image'
+    link.href = fileUrl(image)
+    link.download = image.name
     link.click()
     await new Promise((resolve) => setTimeout(resolve, downloadGapMs))
   }
 }
 
 export function ImageGroup({ items }: { items: Item[] }) {
-  const images = items.flatMap((item) => (item.image ? [item.image] : []))
+  const images = items.flatMap((item) => (item.file ? [item.file] : []))
   const [first] = items
   const oddCount = images.length % 2 === 1
   const [viewing, setViewing] = useState<number | null>(null)
@@ -28,7 +29,7 @@ export function ImageGroup({ items }: { items: Item[] }) {
       <ul className="m-0 grid list-none grid-cols-2 gap-0.5 p-0">
         {images.map((image, index) => {
           const wide = oddCount && index === 0
-          const name = image.name || 'image'
+          const { name } = image
           return (
             <li
               key={image.id}
@@ -40,13 +41,13 @@ export function ImageGroup({ items }: { items: Item[] }) {
                 className="absolute inset-0 cursor-pointer"
               >
                 <img
-                  src={imageUrl(image)}
+                  src={fileUrl(image)}
                   alt={name}
                   className="h-full w-full object-cover"
                 />
               </button>
               <a
-                href={imageUrl(image)}
+                href={fileUrl(image)}
                 download={name}
                 aria-label={`Save ${name}`}
                 className="absolute right-1 bottom-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white pointer-coarse:h-11 pointer-coarse:w-11"
