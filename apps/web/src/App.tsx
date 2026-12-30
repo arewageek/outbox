@@ -18,9 +18,10 @@ export function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <Header>
-        {remembered && status === 'connected' ? (
+        {status === 'connected' ? (
           <DeviceMenu
             session={session}
+            remembered={remembered}
             onForgotten={() => setRemembered(false)}
           >
             <StatusIndicator status={status} />
