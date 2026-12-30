@@ -32,7 +32,14 @@ func main() {
 	name := flag.String("name", network.DefaultName(), "name other devices use to reach this computer")
 	host := flag.String("host", "", "address to use in the QR code instead of the name")
 	devServer := flag.String("dev-server", "", "for development: load the web app from this Vite server URL")
+	keepOpen := flag.Bool("keep-open", false, "wait for Enter after an error, for windows that close by themselves")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Println("outbox", version)
+		return
+	}
 
 	var err error
 	switch command := flag.Arg(0); command {
@@ -45,6 +52,10 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "outbox:", err)
+		if *keepOpen {
+			fmt.Fprintln(os.Stderr, "\nPress Enter to close.")
+			fmt.Scanln()
+		}
 		os.Exit(1)
 	}
 }
@@ -58,7 +69,7 @@ func run(name, host string, port int, devServer string) error {
 
 	listener, err := net.Listen("tcp", ":"+strconv.Itoa(port))
 	if err != nil {
-		return err
+		return fmt.Errorf("could not use port %d, is Outbox already running? %w", port, err)
 	}
 
 	// Opened only once the port is ours, so that starting a second host cannot
