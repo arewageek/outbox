@@ -24,7 +24,7 @@ import (
 	"github.com/mdp/qrterminal/v3"
 )
 
-// version is overridden at build time with -ldflags "-X main.version=...".
+// version is set from the release tag by the scripts in packaging/.
 var version = "dev"
 
 func main() {

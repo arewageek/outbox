@@ -1,6 +1,5 @@
 .PHONY: install dev build check format
 
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 PORT ?= 4321
 # Where Vite listens during development. Only the host talks to it.
 DEV_PORT ?= 5173
@@ -17,7 +16,7 @@ dev:
 
 build:
 	pnpm --dir apps/web build
-	cd apps/host && go build -ldflags "-X main.version=$(VERSION)" -o ../../bin/outbox ./cmd/outbox
+	cd apps/host && go build -o ../../bin/outbox ./cmd/outbox
 
 check:
 	pnpm --dir apps/web lint
