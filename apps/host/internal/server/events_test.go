@@ -2,6 +2,7 @@ package server
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/cookiejar"
@@ -69,6 +70,20 @@ func TestStreamStartsWithTheSession(t *testing.T) {
 	join(t, restarted, client)
 	if _, next := openStream(t, restarted, client).next(t); next == session {
 		t.Error("a restarted host kept the same session")
+	}
+}
+
+func TestDevicesAreToldWhenTheHostStops(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	ts, client := newStoppableServer(t, ctx)
+	join(t, ts, client)
+	stream := openStream(t, ts, client)
+	stream.next(t) // the session
+
+	stop()
+	if name, _ := stream.next(t); name != "ended" {
+		t.Errorf("event = %q, want ended", name)
 	}
 }
 

@@ -14,7 +14,7 @@ import (
 const keepAlive = 15 * time.Second
 
 // streamEvents sends the feed as Server-Sent Events: the session, what is
-// already there, then each new item, until the device disconnects.
+// already there, then each new item, until the device or the host leaves.
 func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	device := deviceID(r)
 	history, updates, cancel := s.feed.Subscribe()
@@ -45,6 +45,10 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		select {
 		case <-r.Context().Done():
+			// Reaches the device only if it was the host that stopped.
+			if writeEvent(w, "ended", "") == nil {
+				stream.Flush()
+			}
 			return
 		case item, ok := <-updates:
 			if !ok || writeItem(w, item, device) != nil {
