@@ -1,5 +1,5 @@
 import { type ChangeEvent, useRef } from 'react'
-import { ImageIcon } from './Icons'
+import { ImageIcon } from '../Icons'
 
 type AttachButtonProps = {
   disabled: boolean
