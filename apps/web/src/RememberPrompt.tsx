@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { decline, hasDeclined, rememberDevice } from './rememberDevice'
+import { declinePrompt, isPromptDeclined } from './promptDeclined'
+import { rememberDevice } from './rememberDevice'
 
 const confirmationMs = 2000
 
@@ -10,7 +11,7 @@ type RememberPromptProps = {
 
 /** Asks once per session whether this device may skip scanning next time. */
 export function RememberPrompt({ session, onRemembered }: RememberPromptProps) {
-  const [declined, setDeclined] = useState(() => hasDeclined(session))
+  const [declined, setDeclined] = useState(() => isPromptDeclined(session))
   const [state, setState] = useState<'asking' | 'saving' | 'failed' | 'done'>(
     'asking',
   )
@@ -26,8 +27,8 @@ export function RememberPrompt({ session, onRemembered }: RememberPromptProps) {
     }
   }
 
-  function handleDecline() {
-    decline(session)
+  function decline() {
+    declinePrompt(session)
     setDeclined(true)
   }
 
@@ -49,7 +50,7 @@ export function RememberPrompt({ session, onRemembered }: RememberPromptProps) {
           <div className="ml-auto flex gap-4">
             <button
               type="button"
-              onClick={handleDecline}
+              onClick={decline}
               className="min-h-8 cursor-pointer text-muted pointer-coarse:min-h-11"
             >
               Not now

@@ -9,13 +9,11 @@ import { ArrowDownIcon } from './Icons'
 import { RememberPrompt } from './RememberPrompt'
 import { StatusIndicator } from './StatusIndicator'
 
-const sessionEndedForNow =
-  'Session ended. This device rejoins when Outbox starts again.'
-
 export function App() {
   const { items, session, status, remembered, setRemembered } = useFeed()
   const { bottomRef, unseenCount, scrollToBottom, scrollToSent } =
     useFeedScroll(items.length, session)
+  const endedMessage = describeEnd(remembered, items.length === 0)
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -40,9 +38,7 @@ export function App() {
           >
             {status === 'expired' ? (
               <p className="m-0 max-w-xs text-center text-sm text-danger [text-wrap:pretty]">
-                {remembered
-                  ? sessionEndedForNow
-                  : 'Not joined. Scan the QR code on the host computer.'}
+                {endedMessage}
               </p>
             ) : (
               <div className="max-w-xs text-center">
@@ -101,9 +97,7 @@ export function App() {
                 role="status"
                 className="m-0 rounded-2xl bg-surface px-3.5 py-2.5 text-center text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
               >
-                {remembered
-                  ? sessionEndedForNow
-                  : 'Session ended. Scan the new QR code on the host to rejoin.'}
+                {endedMessage}
               </p>
             )
           ) : (
@@ -117,4 +111,13 @@ export function App() {
       </div>
     </div>
   )
+}
+
+/** Says why nothing more arrives, and how this device gets back in. */
+function describeEnd(remembered: boolean, isEmpty: boolean): string {
+  if (remembered) {
+    return 'Session ended. This device rejoins when Outbox starts again.'
+  }
+  if (isEmpty) return 'Not joined. Scan the QR code on the host computer.'
+  return 'Session ended. Scan the new QR code on the host to rejoin.'
 }

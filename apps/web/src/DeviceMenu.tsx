@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { ChevronIcon } from './Icons'
-import { decline, forgetDevice } from './rememberDevice'
+import { declinePrompt } from './promptDeclined'
+import { forgetDevice } from './rememberDevice'
 
 const menuId = 'device-menu'
 
@@ -20,7 +21,7 @@ export function DeviceMenu({
   async function forget() {
     try {
       await forgetDevice()
-      decline(session) // forgetting and being asked at once would be odd
+      declinePrompt(session) // forgetting and being asked at once would be odd
       onForgotten()
     } catch {
       setFailed(true)
