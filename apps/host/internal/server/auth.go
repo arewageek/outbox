@@ -12,6 +12,7 @@ const (
 	deviceCookie = "outbox_device" // tells a device's own items from others'
 
 	untilBrowserCloses = 0 * time.Second
+	deleteNow          = -1 * time.Second
 )
 
 // join is the address in the QR code. It stores the key in a cookie, which

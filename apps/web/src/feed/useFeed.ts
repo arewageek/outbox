@@ -73,6 +73,6 @@ export function useFeed() {
     session,
     status,
     remembered,
-    onRemembered: () => setRemembered(true),
+    setRemembered,
   }
 }

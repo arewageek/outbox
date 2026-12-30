@@ -31,6 +31,7 @@ func New(items *feed.Feed, files *storage.Store, remembered *devices.Store, key 
 	mux.Handle("POST /api/files", s.requireKey(s.postFile))
 	mux.Handle("GET /api/files/{id}", s.requireKey(s.getFile))
 	mux.Handle("POST /api/remember", s.requireKey(s.postRemember))
+	mux.Handle("DELETE /api/remember", s.requireKey(s.deleteRemember))
 	mux.Handle("GET /", web)
 	return mux
 }

@@ -8,6 +8,8 @@ A device that taps "Remember" joins later sessions without scanning.
   a cookie without `Max-Age` or `Expires` is removed when the browser closes.
 - [HTML standard, server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
   a browser may keep reconnecting after a network error, and stops when refused.
+- MDN [popover](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/popover):
+  closes on Esc or a tap outside, in browsers since April 2024.
 - `go doc os.UserConfigDir`.
 
 No new package was added.
@@ -23,6 +25,7 @@ No new package was added.
 | The file is read for every check | `outbox forget` reaches a running host without the two having to talk |
 | The device cookie lasts as long | My own messages stay on the right after the browser was closed |
 | Asked in a card, once per session | It is a one-time choice, so it does not belong in the header |
+| Forgetting keeps the device in until the host stops | Being thrown out halfway through sending something would be a surprise |
 
 ## Limits
 
@@ -35,7 +38,8 @@ No new package was added.
 
 ## Building on it
 
-Forgetting a single device needs names, so that I can tell them apart.
+Forgetting another device, such as a lost phone, needs names so that I can tell
+them apart. Until then, `outbox forget` is the way.
 
 ## Tested
 

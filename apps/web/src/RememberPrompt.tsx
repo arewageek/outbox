@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { rememberDevice } from './rememberDevice'
+import { decline, hasDeclined, rememberDevice } from './rememberDevice'
 
-const declinedKey = 'outbox-remember-declined'
 const confirmationMs = 2000
 
 type RememberPromptProps = {
@@ -11,9 +10,7 @@ type RememberPromptProps = {
 
 /** Asks once per session whether this device may skip scanning next time. */
 export function RememberPrompt({ session, onRemembered }: RememberPromptProps) {
-  const [declined, setDeclined] = useState(
-    () => localStorage.getItem(declinedKey) === session,
-  )
+  const [declined, setDeclined] = useState(() => hasDeclined(session))
   const [state, setState] = useState<'asking' | 'saving' | 'failed' | 'done'>(
     'asking',
   )
@@ -29,8 +26,8 @@ export function RememberPrompt({ session, onRemembered }: RememberPromptProps) {
     }
   }
 
-  function decline() {
-    localStorage.setItem(declinedKey, session)
+  function handleDecline() {
+    decline(session)
     setDeclined(true)
   }
 
@@ -52,7 +49,7 @@ export function RememberPrompt({ session, onRemembered }: RememberPromptProps) {
           <div className="ml-auto flex gap-4">
             <button
               type="button"
-              onClick={decline}
+              onClick={handleDecline}
               className="min-h-8 cursor-pointer text-muted pointer-coarse:min-h-11"
             >
               Not now
