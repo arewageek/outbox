@@ -9,7 +9,7 @@ export function groupItems(items: Item[]): Item[][] {
   const groups = new Map<string, Item[]>()
 
   for (const item of items) {
-    const group = item.image?.group
+    const group = item.file?.kind === 'image' ? item.file.group : undefined
     const existing = group ? groups.get(group) : undefined
     if (existing) {
       existing.push(item)

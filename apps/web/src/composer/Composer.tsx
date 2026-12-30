@@ -10,8 +10,9 @@ import { SendIcon } from '../Icons'
 import { AttachButton } from './AttachButton'
 import { Notice } from './Notice'
 import { sendMessage } from './sendMessage'
+import { UploadProgress } from './UploadProgress'
+import { useFileSender } from './useFileSender'
 import { useFocusOnType } from './useFocusOnType'
-import { useImageSender } from './useImageSender'
 import { usePasteAndDrop } from './usePasteAndDrop'
 
 type ComposerProps = {
@@ -27,8 +28,8 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const lastCompositionEnd = useRef<number | null>(null)
   const inputId = useId()
-  const images = useImageSender(onSent)
-  usePasteAndDrop(images.send)
+  const files = useFileSender(onSent)
+  usePasteAndDrop(files.send)
   useFocusOnType(textareaRef)
 
   const canSend = connected && text.trim() !== '' && !sending
@@ -81,14 +82,8 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
           Not sent. Check your connection and try again.
         </Notice>
       )}
-      {images.error && <Notice tone="danger">{images.error}</Notice>}
-      {images.pending > 0 && (
-        <p className="m-0 px-3 text-xs font-medium text-muted" role="status">
-          {images.pending === 1
-            ? 'Sending image…'
-            : `Sending ${images.pending} images…`}
-        </p>
-      )}
+      {files.error && <Notice tone="danger">{files.error}</Notice>}
+      {files.upload && <UploadProgress upload={files.upload} />}
       {!failed && !connected && (
         <Notice tone="warn">
           {reconnecting
@@ -98,7 +93,7 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
       )}
 
       <div className="flex items-end gap-1.5 rounded-[22px] bg-surface py-1.5 pr-1.5 pl-1.5 ring-1 ring-hairline-strong shadow-[0_2px_12px_rgb(0_0_0/0.05)] dark:shadow-[0_4px_16px_rgb(0_0_0/0.4)] transition-[box-shadow] duration-150 focus-within:ring-2 focus-within:ring-accent/65">
-        <AttachButton disabled={!connected} onFiles={images.send} />
+        <AttachButton disabled={!connected} onFiles={files.send} />
         <label htmlFor={inputId} className="sr-only">
           Message
         </label>

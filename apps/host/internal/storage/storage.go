@@ -28,22 +28,22 @@ func Open(dir string) (*Store, error) {
 	return &Store{dir: dir, root: root}, nil
 }
 
-// Save copies content to a new file and returns its ID.
-func (s *Store) Save(content io.Reader) (string, error) {
-	id := rand.Text()
+// Save copies content to a new file and returns its ID and size.
+func (s *Store) Save(content io.Reader) (id string, size int64, err error) {
+	id = rand.Text()
 	file, err := s.root.Create(id)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
-	_, err = io.Copy(file, content)
+	size, err = io.Copy(file, content)
 	if closeErr := file.Close(); err == nil {
 		err = closeErr
 	}
 	if err != nil {
 		s.root.Remove(id) // do not keep half a file
-		return "", err
+		return "", 0, err
 	}
-	return id, nil
+	return id, size, nil
 }
 
 // File returns the stored file with this ID. The caller closes it.

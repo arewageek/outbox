@@ -1,13 +1,9 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from 'react'
 import { ChevronIcon, CloseIcon, DownloadIcon } from '../Icons'
-import type { SharedImage } from './useFeed'
-
-export function imageUrl(image: SharedImage): string {
-  return `/api/images/${image.id}`
-}
+import { fileUrl, type SharedFile } from './sharedFile'
 
 type ImageViewerProps = {
-  images: SharedImage[]
+  images: SharedFile[]
   index: number
   onIndexChange: (index: number) => void
   onClose: () => void
@@ -25,7 +21,7 @@ export function ImageViewer({
 }: ImageViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const image = images[index]
-  const name = image.name || 'image'
+  const { name } = image
   const several = images.length > 1
   const hasPrevious = index > 0
   const hasNext = index < images.length - 1
@@ -76,7 +72,7 @@ export function ImageViewer({
             {several && `${index + 1} / ${images.length}`}
           </span>
           <a
-            href={imageUrl(image)}
+            href={fileUrl(image)}
             download={name}
             aria-label={`Save ${name}`}
             className={`ml-auto ${buttonClass}`}
@@ -92,7 +88,7 @@ export function ImageViewer({
           className="flex min-h-0 flex-1 items-center justify-center p-2"
         >
           <img
-            src={imageUrl(image)}
+            src={fileUrl(image)}
             alt={name}
             className="max-h-full max-w-full object-contain"
           />

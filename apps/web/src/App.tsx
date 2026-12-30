@@ -1,8 +1,6 @@
 import { Composer } from './composer/Composer'
+import { FeedEntry } from './feed/FeedEntry'
 import { groupItems } from './feed/groupItems'
-import { ImageBubble } from './feed/ImageBubble'
-import { ImageGroup } from './feed/ImageGroup'
-import { TextBubble } from './feed/TextBubble'
 import { useFeed } from './feed/useFeed'
 import { useFeedScroll } from './feed/useFeedScroll'
 import { Header } from './Header'
@@ -33,7 +31,7 @@ export function App() {
                   Nothing shared yet
                 </p>
                 <p className="mt-1 mb-0 text-xs leading-relaxed text-subtle [text-wrap:pretty]">
-                  Type, paste or drop text and images. Tap a message to copy —
+                  Type, paste or drop text and files. Tap a message to copy —
                   everything clears when the host stops.
                 </p>
               </div>
@@ -44,17 +42,9 @@ export function App() {
             className="mt-auto m-0 flex list-none flex-col gap-1.5 p-0"
             aria-label="Shared messages"
           >
-            {groupItems(items).map((entry) => {
-              const [first] = entry
-              if (entry.length > 1) {
-                return <ImageGroup key={first.id} items={entry} />
-              }
-              return first.image ? (
-                <ImageBubble key={first.id} item={first} image={first.image} />
-              ) : (
-                <TextBubble key={first.id} item={first} />
-              )
-            })}
+            {groupItems(items).map((entry) => (
+              <FeedEntry key={entry[0].id} items={entry} />
+            ))}
           </ol>
         )}
         <div ref={bottomRef} className="h-px" aria-hidden="true" />
