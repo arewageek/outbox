@@ -454,7 +454,7 @@ General rules are in [memory/global.md](memory/global.md).
 | Command | Does |
 |---|---|
 | `make install` | install web packages |
-| `make build` | build the web app, then `bin/outbox` with the git version |
+| `make build` | build the web app, then `bin/outbox`, whose version is `dev` |
 | `make check` | Biome, typecheck, gofmt check, `go vet`, `go test` |
 | `make format` | format web and Go code |
 | `make dev` | Vite behind the host, one link |
@@ -475,6 +475,21 @@ WebSocket, to Vite, so the printed link and QR code work unchanged.
 ### CI
 `.github/workflows/ci.yml` runs `make install build check` on pushes to `main`
 and on pull requests.
+
+### Releases
+`.github/workflows/release.yml` runs on version tags (`v*`). For each system it
+runs `packaging/<system>/build.sh VERSION`, then `test.sh`, which installs
+Outbox, opens it and waits for the web app. It then makes a draft release.
+Pull requests that touch the host or `packaging/` build and test only.
+
+| System | File | Opens in a terminal through |
+|---|---|---|
+| `windows` | `Outbox-Setup.exe` | a Start menu shortcut |
+| `mac` | `Outbox.dmg` | `open-in-terminal`, which opens `Outbox.command` |
+| `ubuntu` | `outbox.deb` | `Terminal=true` in `outbox.desktop` |
+
+All of them pass `--keep-open`, so the window stays open after an error.
+See [releases.md](../docs/learn/releases.md).
 
 ### Tests
 - `feed_test.go`: history then updates; a slow subscriber is dropped.

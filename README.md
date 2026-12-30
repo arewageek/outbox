@@ -5,13 +5,35 @@ Share text and files between your devices over the same Wi-Fi.
 Status: early. Devices can join and share text, photos, videos and any other file.
 See [PRD.md](PRD.md).
 
-## Run
+## Install
 
-    make install build
-    ./bin/outbox
+Download the file for your computer from the
+[latest release](https://github.com/arewageek/outbox/releases/latest):
 
-Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C to end the
-session, which clears everything shared.
+| Computer | File | How to install |
+| --- | --- | --- |
+| Windows (Intel or AMD) | `Outbox-Setup.exe` | Open it and follow the steps. |
+| Mac | `Outbox.dmg` | Open it and drag Outbox to Applications. |
+| Ubuntu (Intel or AMD) | `outbox.deb` | Run `sudo apt install ./outbox.deb` in the download folder. |
+
+Other devices need only a browser.
+
+I do not pay for signing certificates, so Windows and Mac warn you the first
+time. Continue only if you downloaded the file from the link above.
+
+- **Mac:** try to open Outbox, then go to System Settings > Privacy & Security,
+  scroll down and click Open Anyway.
+- **Windows:** if a blue window appears, click More info, then Run anyway.
+
+If your firewall asks, allow Outbox on private networks. Other devices cannot
+join otherwise.
+
+## Use
+
+Open Outbox from your apps. A terminal window shows a QR code.
+
+Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C or
+close the window to end the session, which clears everything shared.
 
 To send files, tap the paperclip, or paste or drop them into the page. Any type
 and size works, as long as this computer has room. While Outbox runs they are
@@ -19,13 +41,19 @@ kept in your user cache folder, under `outbox/<port>`, and deleted when it stops
 
 To skip scanning next time, tap "Remember" when asked and bookmark the page. A
 device is forgotten after 30 days without use. To forget one
-sooner, tap "Connected" on it. To forget every device, run:
+sooner, tap "Connected" on it. To forget every device, run this in a terminal:
 
-    ./bin/outbox forget
+| Computer | Command |
+| --- | --- |
+| Windows (Command Prompt) | `"%LOCALAPPDATA%\Programs\Outbox\outbox.exe" forget` |
+| Mac | `/Applications/Outbox.app/Contents/MacOS/outbox forget` |
+| Ubuntu | `outbox forget` |
 
 The link uses your computer's name, such as `http://outbox-laptop.local:4321`, so
 it stays the same when your Wi-Fi or address changes. If a device cannot open it,
 use the link with numbers printed below it.
+
+You can add these options after the same command, in place of `forget`:
 
 - `--name` picks another name: `--name kitchen` gives `kitchen.local`.
 - `--host` puts an address of your choice in the QR code instead of the name.
@@ -43,10 +71,14 @@ key and use it until the device is forgotten.
 - `apps/web`: React web app
   - `src/feed`: what devices see
   - `src/composer`: how they send
+- `packaging`: installers for Windows, Mac and Ubuntu
 
 ## Development
 
-Needs Go 1.27, Node 24 and pnpm.
+Needs Go 1.27, Node 24 and pnpm. To build and run Outbox:
+
+    make install build
+    ./bin/outbox
 
 ### Commands
 

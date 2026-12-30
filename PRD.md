@@ -102,4 +102,3 @@ One live feed. Anything a device drops in is seen by every connected device. The
 ## Open questions
 
 - Which phones and computers will be tested? Assumed for now: a Linux host, with Android and iPhone browsers.
-- How users install the CLI: to be decided.

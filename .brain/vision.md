@@ -64,6 +64,7 @@ There is no business model. Outbox is MIT-licensed and free.
 | Tap to copy | Built |
 | Same link on any Wi-Fi, by computer name | Built |
 | Remember a device, so it need not scan again | Built |
+| Installers for Windows, Mac and Ubuntu | In progress |
 | Reconnect and catch up | Built |
 | Share images, several at once | Built |
 | Group images sent together, save one or all | Built |
@@ -115,4 +116,3 @@ device. Use Outbox only on networks you trust.
 
 ### Open questions
 - Which phones will be tested? Assumed: a Linux host with Android and iPhone.
-- How will users install the CLI?
