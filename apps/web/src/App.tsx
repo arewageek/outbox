@@ -5,9 +5,13 @@ import { useFeed } from './feed/useFeed'
 import { useFeedScroll } from './feed/useFeedScroll'
 import { Header } from './Header'
 import { ArrowDownIcon } from './Icons'
+import { RememberPrompt } from './RememberPrompt'
+
+const sessionEndedForNow =
+  'Session ended. This device rejoins when Outbox starts again.'
 
 export function App() {
-  const { items, session, status } = useFeed()
+  const { items, session, status, remembered, onRemembered } = useFeed()
   const { bottomRef, unseenCount, scrollToBottom, scrollToSent } =
     useFeedScroll(items.length, session)
 
@@ -23,7 +27,9 @@ export function App() {
           >
             {status === 'expired' ? (
               <p className="m-0 max-w-xs text-center text-sm text-danger [text-wrap:pretty]">
-                Not joined. Scan the QR code on the host computer.
+                {remembered
+                  ? sessionEndedForNow
+                  : 'Not joined. Scan the QR code on the host computer.'}
               </p>
             ) : (
               <div className="max-w-xs text-center">
@@ -68,13 +74,23 @@ export function App() {
             </button>
           )}
 
+          {status === 'connected' && session !== '' && !remembered && (
+            <RememberPrompt
+              key={session}
+              session={session}
+              onRemembered={onRemembered}
+            />
+          )}
+
           {status === 'expired' ? (
             items.length > 0 && (
               <p
                 role="status"
                 className="m-0 rounded-2xl bg-surface px-3.5 py-2.5 text-center text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
               >
-                Session ended. Scan the new QR code on the host to rejoin.
+                {remembered
+                  ? sessionEndedForNow
+                  : 'Session ended. Scan the new QR code on the host to rejoin.'}
               </p>
             )
           ) : (

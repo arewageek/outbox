@@ -11,23 +11,35 @@ export type Item = {
 
 export type Status = 'connecting' | 'connected' | 'reconnecting' | 'expired'
 
+type Session = {
+  id: string
+  remembered: boolean // this device can join later sessions without scanning
+}
+
 /** Follows the host's feed, reconnecting whenever the connection drops. */
 export function useFeed() {
   const [items, setItems] = useState<Item[]>([])
   const [session, setSession] = useState('')
+  const [remembered, setRemembered] = useState(false)
   const [status, setStatus] = useState<Status>('connecting')
 
   useEffect(() => {
     const events = new EventSource('/api/events')
     let currentSession = ''
+    let hostStopped = false
 
-    events.onopen = () => setStatus('connected')
+    events.onopen = () => {
+      hostStopped = false
+      setStatus('connected')
+    }
 
     // Item numbers start again in each session, so items cannot be mixed.
-    events.addEventListener('session', ({ data }) => {
-      if (data === currentSession) return
-      currentSession = data
-      setSession(data)
+    events.addEventListener('session', (event) => {
+      const { id, remembered }: Session = JSON.parse(event.data)
+      setRemembered(remembered)
+      if (id === currentSession) return
+      currentSession = id
+      setSession(id)
       setItems([])
     })
 
@@ -40,19 +52,27 @@ export function useFeed() {
     })
 
     events.addEventListener('ended', () => {
-      events.close() // otherwise the browser keeps trying to reconnect
+      hostStopped = true
       setStatus('expired')
     })
 
     events.onerror = () => {
       // The browser gives up only when the host refuses us, which means our
-      // key belongs to an earlier session. Otherwise it keeps retrying.
+      // key belongs to an earlier session. Otherwise it keeps retrying, which
+      // lets a remembered device back in when the host starts again.
       const refused = events.readyState === EventSource.CLOSED
-      setStatus(refused ? 'expired' : 'reconnecting')
+      if (refused) setRemembered(false)
+      setStatus(refused || hostStopped ? 'expired' : 'reconnecting')
     }
 
     return () => events.close()
   }, [])
 
-  return { items, session, status }
+  return {
+    items,
+    session,
+    status,
+    remembered,
+    onRemembered: () => setRemembered(true),
+  }
 }

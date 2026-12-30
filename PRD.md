@@ -68,7 +68,8 @@ One live feed. Anything a device drops in is seen by every connected device. The
 
 ## Security and limits
 
-- The QR code carries a random secret, new on each run. Without it, a device cannot join.
+- The QR code carries a random secret, new on each run. A device joins with it, or because it was remembered.
+- A device is remembered only if someone taps "Remember" on it. It then joins later sessions without scanning, until it is unused for 30 days or `outbox forget` is run on the host.
 - Scanning is enough to join; there is no approval step.
 - **Traffic is not encrypted (plain HTTP).** Someone able to sniff the network could read what is shared, including the secret. Use it only on networks you trust.
 - Files sent to one device are hidden from the other devices' feeds. They still pass through the host.

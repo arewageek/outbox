@@ -17,6 +17,11 @@ To send files, tap the paperclip, or paste or drop them into the page. Any type
 and size works, as long as this computer has room. While Outbox runs they are
 kept in your user cache folder, under `outbox/<port>`, and deleted when it stops.
 
+To skip scanning next time, tap "Remember" when asked and bookmark the page. A
+device is forgotten after 30 days without use. To forget every device now, run:
+
+    ./bin/outbox forget
+
 The link uses your computer's name, such as `http://outbox-laptop.local:4321`, so
 it stays the same when your Wi-Fi or address changes. If a device cannot open it,
 use the link with numbers printed below it.
@@ -27,7 +32,9 @@ use the link with numbers printed below it.
   example with a VPN).
 - `--port` changes the port (default 4321). Your firewall must allow it.
 
-Traffic is not encrypted, so use Outbox only on networks you trust.
+Traffic is not encrypted, so use Outbox only on networks you trust. This matters
+most for remembered devices: someone spying on the network could copy a device's
+key and use it until the device is forgotten.
 
 ## Layout
 

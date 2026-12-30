@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/arewageek/outbox/apps/host/internal/devices"
 	"github.com/arewageek/outbox/apps/host/internal/feed"
 	"github.com/arewageek/outbox/apps/host/internal/storage"
 )
@@ -19,27 +20,32 @@ const testKey = "secret"
 
 func newTestServer(t *testing.T) (*httptest.Server, *http.Client) {
 	t.Helper()
-	return newStoppableServer(t, context.Background())
+	remembered := devices.NewStore(filepath.Join(t.TempDir(), "devices.json"))
+	return startServer(t, context.Background(), testKey, remembered), newClient(t)
 }
 
-// newStoppableServer runs until ctx is cancelled, as the real host does.
-func newStoppableServer(t *testing.T, ctx context.Context) (*httptest.Server, *http.Client) {
+// startServer runs until ctx is cancelled, as the real host does.
+func startServer(t *testing.T, ctx context.Context, key string, remembered *devices.Store) *httptest.Server {
 	t.Helper()
 	files, err := storage.Open(filepath.Join(t.TempDir(), "files"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { files.Close() })
-	ts := httptest.NewUnstartedServer(New(feed.New(), files, testKey, http.NotFoundHandler()))
+	ts := httptest.NewUnstartedServer(New(feed.New(), files, remembered, key, http.NotFoundHandler()))
 	ts.Config.BaseContext = func(net.Listener) context.Context { return ctx }
 	ts.Start()
 	t.Cleanup(ts.Close)
+	return ts
+}
 
+func newClient(t *testing.T) *http.Client {
+	t.Helper()
 	jar, err := cookiejar.New(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ts, &http.Client{Jar: jar, Timeout: 5 * time.Second}
+	return &http.Client{Jar: jar, Timeout: 5 * time.Second}
 }
 
 func status(t *testing.T, resp *http.Response, err error) int {

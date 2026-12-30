@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/arewageek/outbox/apps/host/internal/devices"
 	"github.com/arewageek/outbox/apps/host/internal/feed"
 	"github.com/arewageek/outbox/apps/host/internal/network"
 	"github.com/arewageek/outbox/apps/host/internal/server"
@@ -33,7 +34,16 @@ func main() {
 	devServer := flag.String("dev-server", "", "for development: load the web app from this Vite server URL")
 	flag.Parse()
 
-	if err := run(*name, *host, *port, *devServer); err != nil {
+	var err error
+	switch command := flag.Arg(0); command {
+	case "":
+		err = run(*name, *host, *port, *devServer)
+	case "forget":
+		err = forgetDevices()
+	default:
+		err = fmt.Errorf("unknown command %q", command)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "outbox:", err)
 		os.Exit(1)
 	}
@@ -68,9 +78,14 @@ func run(name, host string, port int, devServer string) error {
 		return err
 	}
 
+	remembered, err := openDevices()
+	if err != nil {
+		return err
+	}
+
 	key := rand.Text()
 	httpServer := &http.Server{
-		Handler:           server.New(feed.New(), files, key, web),
+		Handler:           server.New(feed.New(), files, remembered, key, web),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Cancelling ctx also ends the open event streams, so shutdown is quick.
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -106,6 +121,27 @@ func openFileStore(port int) (*storage.Store, error) {
 		return nil, err
 	}
 	return storage.Open(filepath.Join(cache, "outbox", strconv.Itoa(port)))
+}
+
+func openDevices() (*devices.Store, error) {
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return nil, err
+	}
+	return devices.NewStore(filepath.Join(config, "outbox", "devices.json")), nil
+}
+
+func forgetDevices() error {
+	remembered, err := openDevices()
+	if err != nil {
+		return err
+	}
+	if err := remembered.ForgetAll(); err != nil {
+		return err
+	}
+	fmt.Println("All devices are forgotten. They need to scan the QR code next time.")
+	fmt.Println("If Outbox is running, restart it to disconnect devices that are open now.")
+	return nil
 }
 
 // joinHosts returns the addresses devices can use, best first. A name is best,

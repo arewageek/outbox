@@ -17,6 +17,10 @@ const keepAlive = 15 * time.Second
 // already there, then each new item, until the device or the host leaves.
 func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	device := deviceID(r)
+	remembered := s.remembers(r)
+	if remembered {
+		s.renew(w, r)
+	}
 	history, updates, cancel := s.feed.Subscribe()
 	defer cancel()
 
@@ -26,7 +30,7 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 
 	// Sent at once, also because some clients do not report the stream as open
 	// until data arrives.
-	if err := writeEvent(w, "session", s.session); err != nil {
+	if err := writeSession(w, session{ID: s.session, Remembered: remembered}); err != nil {
 		return
 	}
 
@@ -71,6 +75,20 @@ func writeKeepAlive(w io.Writer) error {
 func writeEvent(w io.Writer, name, data string) error {
 	_, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, data)
 	return err
+}
+
+// session tells a device where it is.
+type session struct {
+	ID         string `json:"id"`
+	Remembered bool   `json:"remembered"`
+}
+
+func writeSession(w io.Writer, session session) error {
+	data, err := json.Marshal(session)
+	if err != nil {
+		return err
+	}
+	return writeEvent(w, "session", string(data))
 }
 
 // receivedItem is an item as one particular device receives it.

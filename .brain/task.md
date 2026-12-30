@@ -20,4 +20,6 @@
 - [x] Share videos and other files, with progress and cancel
 - [x] Tell devices when the host stops
 - [x] Fix hidden messages after a host restart
+- [x] Reach the host by name on the local network
+- [x] Remember devices, so they need not scan again
 - [x] dotbrain context layer, vision and blueprint

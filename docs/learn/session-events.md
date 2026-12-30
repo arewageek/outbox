@@ -19,7 +19,7 @@ No package is involved.
 | A random session ID, sent first | Item numbers restart at 1, so numbers alone cannot tell sessions apart |
 | Clear the list when the ID changes | The old session's files no longer exist on the host |
 | `key={session}` on the list | React would otherwise reuse an old bubble's state for a new item with the same number |
-| `ended` closes the stream in the web app | The browser would otherwise keep reconnecting |
+| The browser keeps trying after `ended` | A remembered device rejoins by itself. Others are refused, which stops them |
 | `ended` is written whenever a stream is cancelled | If the device left instead, the write goes nowhere |
 
 ## The bug this fixed
@@ -27,10 +27,6 @@ No package is involved.
 An old tab was let back in by a new cookie, then skipped new items whose numbers
 it had already seen. Reproduced: with two old messages and three new ones, it
 showed only the third new one.
-
-## Building on it
-
-Rejoining without scanning (#9) needs the app to keep trying after `ended`.
 
 ## Unverified
 
