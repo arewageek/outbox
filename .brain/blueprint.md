@@ -13,7 +13,7 @@
 | Part | Choice |
 |---|---|
 | Host | Go 1.27, standard library `net/http` |
-| Go dependency | `github.com/mdp/qrterminal/v3` (terminal QR code) |
+| Go dependencies | `github.com/mdp/qrterminal/v3` (terminal QR code), `github.com/pion/mdns/v2` and `golang.org/x/net` (name on the local network) |
 | Web | React 19, TypeScript 7 (strict), Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`) |
 | Web lint and format | Biome 2.6.12 |
 | Packages | pnpm 11.5.2, Node 24 (`.nvmrc`) |
@@ -40,7 +40,10 @@ apps/
 │   └── internal/
 │       ├── feed/              items and subscribers, plus tests
 │       ├── storage/           shared files on disk, plus tests
-│       ├── network/address.go finds the local network address
+│       ├── network/
+│       │   ├── name.go        the name devices use, plus tests
+│       │   ├── announce.go    makes the name work on the local network
+│       │   └── address.go     finds the local network address
 │       ├── server/
 │       │   ├── server.go      routes
 │       │   ├── auth.go        join, session key, key check
@@ -95,19 +98,22 @@ apps/
 ## 2. Host
 
 ### Startup (`main.go`)
-1. Flags: `--port` (default 4321), `--host` (address put in the join link;
-   detected if empty), `--dev-server` (development only, see Development).
-2. If `--host` is empty, `network.LANAddress()` "connects" over UDP to
-   `192.0.2.1:9`. Nothing is sent; the system just picks the local address it
-   would use. With a VPN this may be the wrong one.
-3. Choose the web app handler (`web.go`): the embedded files, with a warning if
+1. Flags: `--port` (default 4321), `--name` (default `outbox-<computer name>`),
+   `--host` (address to use instead of the name), `--dev-server` (development
+   only, see Development).
+2. Choose the web app handler (`web.go`): the embedded files, with a warning if
    there is no `index.html`, or a reverse proxy to `--dev-server`.
-4. Listen on all interfaces at the port, then create the folder for shared files.
+3. Listen on all interfaces at the port, then create the folder for shared files.
+4. Choose the addresses for the join link (`joinHosts`): only `--host` if given.
+   Otherwise the name, with the detected address as a backup.
+   `network.LANAddress()` "connects" over UDP to `192.0.2.1:9`. Nothing is sent;
+   the system just picks the local address it would use. With a VPN this may be
+   the wrong one.
 5. Create the session key with `crypto/rand.Text()`. It is new on every run.
 6. Start the server with `ReadHeaderTimeout` 10s. There is no write timeout,
    because event streams stay open.
-7. Print the version, a QR code (half blocks, error level L), the join link and
-   a `localhost` join link.
+7. Print the version, a QR code (half blocks, error level L), the join link, the
+   backup link and a `localhost` link.
 8. On Ctrl+C, SIGTERM or SIGHUP (terminal closed), the server's base context is cancelled, which ends the
    event streams. `Shutdown` waits up to 3s, cuts off any uploads still running,
    deletes the shared files and prints "Session ended.".
@@ -115,6 +121,16 @@ apps/
 Errors go to stderr as `outbox: ...` with exit code 1.
 
 `version` is `dev` unless set with `-ldflags "-X main.version=..."`.
+
+### Name on the local network (`name.go`, `announce.go`)
+- mDNS lets devices look up names ending in `.local` with no DNS server. The
+  package answers for the name on every network the computer is connected to.
+- Before using a name, the host asks the network for it. If another computer
+  answers, the host leaves the name alone and uses its address instead. Several
+  hosts on one computer may share a name, on different ports.
+- Every 5s it checks its own addresses. When they change, it checks the name and
+  announces it again.
+- This avoids accidents, not attacks: anyone on the network can claim a name.
 
 ### HTTP API
 
@@ -438,7 +454,8 @@ and on pull requests.
 - `storage_test.go`: leftovers and the folder are removed; a failed save keeps
   nothing; an ID cannot leave the folder.
 - `web_test.go`: requests are forwarded to the dev server.
-- Not tested: the web app, `network` and the startup code in `main.go`.
+- `name_test.go`: text becomes a valid name.
+- Not tested: the web app, `announce.go`, `address.go` and the startup code in `main.go`.
 
 ## 7. Known gaps and planned work
 

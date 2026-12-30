@@ -11,7 +11,7 @@
 ## 1. Project Overview
 
 ### Problem
-The author moves images, files and text between their own devices every day by
+I move images, files and text between my own devices every day by
 posting them to a WhatsApp or Telegram group chat. That is slow to load, relies
 on a third-party service and leaves copies behind that were never meant to be
 kept.
@@ -89,7 +89,7 @@ device. Use Outbox only on networks you trust.
 
 - **Done:** project setup, join by QR code, text and file
   sharing, with upload progress and cancel.
-- **Next:** test file sharing on real phones. This is the author's main daily
+- **Next:** test file sharing on real phones. This is my main daily
   use.
 - **Then, to complete version 1:** device names, who is connected, sending to
   one device.
@@ -105,7 +105,7 @@ device. Use Outbox only on networks you trust.
 
 ## 4. Target Audience
 
-- **Primary:** the author, sharing between their own devices daily.
+- **Primary:** me, sharing between my own devices daily.
 - **Secondary:** anyone with the same need who can run a CLI on one computer.
 - **Contributors:** people and AI agents improving the open-source code.
 

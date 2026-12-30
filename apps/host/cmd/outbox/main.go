@@ -28,26 +28,19 @@ var version = "dev"
 
 func main() {
 	port := flag.Int("port", 4321, "port to listen on")
-	host := flag.String("host", "", "address other devices use to reach this computer (detected if empty)")
+	name := flag.String("name", network.DefaultName(), "name other devices use to reach this computer")
+	host := flag.String("host", "", "address to use in the QR code instead of the name")
 	devServer := flag.String("dev-server", "", "for development: load the web app from this Vite server URL")
 	flag.Parse()
 
-	if err := run(*host, *port, *devServer); err != nil {
+	if err := run(*name, *host, *port, *devServer); err != nil {
 		fmt.Fprintln(os.Stderr, "outbox:", err)
 		os.Exit(1)
 	}
 }
 
 // run serves the feed until the user presses Ctrl+C.
-func run(host string, port int, devServer string) error {
-	if host == "" {
-		address, err := network.LANAddress()
-		if err != nil {
-			return fmt.Errorf("could not find your network address, set it with --host: %w", err)
-		}
-		host = address
-	}
-
+func run(name, host string, port int, devServer string) error {
 	web, err := webHandler(devServer)
 	if err != nil {
 		return err
@@ -70,6 +63,11 @@ func run(host string, port int, devServer string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 
+	hosts, err := joinHosts(ctx, name, host)
+	if err != nil {
+		return err
+	}
+
 	key := rand.Text()
 	httpServer := &http.Server{
 		Handler:           server.New(feed.New(), files, key, web),
@@ -78,7 +76,7 @@ func run(host string, port int, devServer string) error {
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 
-	printInstructions(host, port, key)
+	printInstructions(hosts, port, key)
 
 	serveError := make(chan error, 1)
 	go func() { serveError <- httpServer.Serve(listener) }()
@@ -110,12 +108,40 @@ func openFileStore(port int) (*storage.Store, error) {
 	return storage.Open(filepath.Join(cache, "outbox", strconv.Itoa(port)))
 }
 
-func printInstructions(host string, port int, key string) {
+// joinHosts returns the addresses devices can use, best first. A name is best,
+// because it stays the same when the network changes.
+func joinHosts(ctx context.Context, name, host string) ([]string, error) {
+	if host != "" {
+		return []string{host}, nil
+	}
+
+	address, err := network.LANAddress()
+	if err != nil {
+		return nil, fmt.Errorf("could not find your network address, set it with --host: %w", err)
+	}
+
+	localName := network.LocalName(name)
+	if localName == "" {
+		return nil, fmt.Errorf("--name %q needs at least one letter or number", name)
+	}
+	if err := network.Announce(ctx, localName); err != nil {
+		fmt.Fprintf(os.Stderr, "Cannot use the name %s: %v.\nThe link below has a number instead. To try another name, use --name.\n\n", localName, err)
+		return []string{address}, nil
+	}
+	return []string{localName, address}, nil
+}
+
+func printInstructions(hosts []string, port int, key string) {
 	joinURL := func(host string) string {
 		return fmt.Sprintf("http://%s/join?key=%s", net.JoinHostPort(host, strconv.Itoa(port)), key)
 	}
 
+	best, backups := hosts[0], hosts[1:]
 	fmt.Printf("outbox %s\n\nScan to join from a device on the same Wi-Fi:\n\n", version)
-	qrterminal.GenerateHalfBlock(joinURL(host), qrterminal.L, os.Stdout)
-	fmt.Printf("\n%s\n\nOn this computer: %s\n\nPress Ctrl+C to stop.\n", joinURL(host), joinURL("localhost"))
+	qrterminal.GenerateHalfBlock(joinURL(best), qrterminal.L, os.Stdout)
+	fmt.Printf("\n%s\n\n", joinURL(best))
+	for _, backup := range backups {
+		fmt.Printf("If that does not open: %s\n", joinURL(backup))
+	}
+	fmt.Printf("On this computer: %s\n\nPress Ctrl+C to stop.\n", joinURL("localhost"))
 }
