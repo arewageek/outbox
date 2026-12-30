@@ -1,4 +1,5 @@
 import { Composer } from './composer/Composer'
+import { DeviceMenu } from './DeviceMenu'
 import { FeedEntry } from './feed/FeedEntry'
 import { groupItems } from './feed/groupItems'
 import { useFeed } from './feed/useFeed'
@@ -6,18 +7,30 @@ import { useFeedScroll } from './feed/useFeedScroll'
 import { Header } from './Header'
 import { ArrowDownIcon } from './Icons'
 import { RememberPrompt } from './RememberPrompt'
+import { StatusIndicator } from './StatusIndicator'
 
 const sessionEndedForNow =
   'Session ended. This device rejoins when Outbox starts again.'
 
 export function App() {
-  const { items, session, status, remembered, onRemembered } = useFeed()
+  const { items, session, status, remembered, setRemembered } = useFeed()
   const { bottomRef, unseenCount, scrollToBottom, scrollToSent } =
     useFeedScroll(items.length, session)
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
-      <Header status={status} />
+      <Header>
+        {remembered && status === 'connected' ? (
+          <DeviceMenu
+            session={session}
+            onForgotten={() => setRemembered(false)}
+          >
+            <StatusIndicator status={status} />
+          </DeviceMenu>
+        ) : (
+          <StatusIndicator status={status} />
+        )}
+      </Header>
 
       <main className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col px-3.5 pt-3 pb-2 sm:px-4">
         {items.length === 0 ? (
@@ -78,7 +91,7 @@ export function App() {
             <RememberPrompt
               key={session}
               session={session}
-              onRemembered={onRemembered}
+              onRemembered={() => setRemembered(true)}
             />
           )}
 
