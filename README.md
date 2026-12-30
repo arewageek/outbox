@@ -18,7 +18,8 @@ and size works, as long as this computer has room. While Outbox runs they are
 kept in your user cache folder, under `outbox/<port>`, and deleted when it stops.
 
 To skip scanning next time, tap "Remember" when asked and bookmark the page. A
-device is forgotten after 30 days without use. To forget every device now, run:
+device is forgotten after 30 days without use. To forget one
+sooner, tap "Connected" on it. To forget every device, run:
 
     ./bin/outbox forget
 

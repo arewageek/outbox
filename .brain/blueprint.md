@@ -62,9 +62,11 @@ apps/
     └── src/
         ├── main.tsx           renders App, loads styles
         ├── App.tsx            puts the header, feed and composer together
-        ├── Header.tsx         title and connection status
+        ├── Header.tsx         title bar
+        ├── StatusIndicator.tsx connection status
+        ├── DeviceMenu.tsx     lets a remembered device forget itself
         ├── RememberPrompt.tsx asks once whether to remember this device
-        ├── rememberDevice.ts  POST helper
+        ├── rememberDevice.ts  remember, forget, and "Not now"
         ├── Icons.tsx          minimal inline SVG stroke icons
         ├── styles.css
         ├── feed/              what is shown
@@ -146,6 +148,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `POST /api/files?name=N&group=G` | yes | 201, empty body | 400, 401, 500 |
 | `GET /api/files/{id}` | yes | 200 the file, 206 a part | 401, 404, 500 |
 | `POST /api/remember` | yes | 204, sets cookies | 401, 500 |
+| `DELETE /api/remember` | yes | 204, sets cookies | 401, 500 |
 | `GET /` | no | static web app | 404 |
 
 - **Device cookie:** `outbox_device`, a random ID set at join if absent, with
@@ -163,6 +166,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
   - `Could not save the file.`
   - `Could not read the file.`
   - `Could not remember this device.`
+  - `Could not forget this device.`
 - **Send body:** `{"text": "..."}`. The whole body is limited to 1 MiB. Text that
   is only whitespace is rejected. Text is stored as sent, not trimmed.
 
@@ -259,7 +263,11 @@ and does not stop the rest.
    cookie for 30 days. The device cookie then lasts as long.
 2. `requireKey` accepts either the session key or a remembered key.
 3. Every time a remembered device connects, its 30 days start again.
-4. `outbox forget` deletes the file. The host reads it for every check, so a
+4. On a remembered device, tapping "Connected" opens a menu with "Forget this
+   device". It sends `DELETE /api/remember`, which removes the key from the host
+   and the device. The device keeps this session's key, so it can stay until the
+   host stops.
+5. `outbox forget` forgets every device by deleting the file. The host reads it for every check, so a
    running host notices too. A page that is already open keeps its stream until
    it reconnects or the host stops.
 
@@ -312,7 +320,7 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
 | `reconnecting` | error, browser still retrying | Reconnecting… |
 | `expired` | error, stream closed for good | Session ended |
 
-### Feed & scrolling (`App.tsx`, `Header.tsx`, `useFeedScroll.ts`)
+### Feed & scrolling (`App.tsx`, `Header.tsx`, `StatusIndicator.tsx`, `useFeedScroll.ts`)
 - Slim `48px` sticky top bar carries the geometric `OutboxMark`, title, and a
   minimal colored dot + status label.
 - Empty sessions show a quiet 2-line centered prompt ("Nothing shared yet", or
@@ -472,9 +480,10 @@ and on pull requests.
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
   are rejected; a posted message is streamed.
-- `devices_test.go`: devices survive a restart, expire and can be forgotten; keys
+- `devices_test.go`: devices survive a restart, expire and can be forgotten, alone or all at once; keys
   are not stored.
-- `remember_test.go`: only remembered devices join the next session.
+- `remember_test.go`: only remembered devices join the next session;
+  a device can forget itself.
 - `events_test.go`: only the sender sees an item as its own; each run has its own
   session, sent at once; devices are told when the host stops.
 - `files_test.go`: a shared file downloads unchanged; only known images and
