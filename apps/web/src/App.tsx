@@ -7,9 +7,9 @@ import { Header } from './Header'
 import { ArrowDownIcon } from './Icons'
 
 export function App() {
-  const { items, status } = useFeed()
+  const { items, session, status } = useFeed()
   const { bottomRef, unseenCount, scrollToBottom, scrollToSent } =
-    useFeedScroll(items.length)
+    useFeedScroll(items.length, session)
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -39,6 +39,7 @@ export function App() {
           </section>
         ) : (
           <ol
+            key={session} // item numbers repeat, so nothing may carry over
             className="mt-auto m-0 flex list-none flex-col gap-1.5 p-0"
             aria-label="Shared messages"
           >

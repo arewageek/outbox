@@ -6,8 +6,6 @@
 
 ## Todo List
 - [ ] Test file sharing on real phones, including iPhone photos (HEIC) and videos
-- [ ] Show a session-ended notice when the host stops
-- [ ] Fix possible hidden messages after a host restart
 - [ ] Device names and connected list
 - [ ] Send to one device
 - [ ] Decide how users install the CLI
@@ -20,4 +18,6 @@
 - [x] Show own messages on the right
 - [x] Group images sent together
 - [x] Share videos and other files, with progress and cancel
+- [x] Tell devices when the host stops
+- [x] Fix hidden messages after a host restart
 - [x] dotbrain context layer, vision and blueprint

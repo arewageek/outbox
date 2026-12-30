@@ -1,7 +1,8 @@
 package server
 
 import (
-	"bufio"
+	"context"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -18,12 +19,20 @@ const testKey = "secret"
 
 func newTestServer(t *testing.T) (*httptest.Server, *http.Client) {
 	t.Helper()
+	return newStoppableServer(t, context.Background())
+}
+
+// newStoppableServer runs until ctx is cancelled, as the real host does.
+func newStoppableServer(t *testing.T, ctx context.Context) (*httptest.Server, *http.Client) {
+	t.Helper()
 	files, err := storage.Open(filepath.Join(t.TempDir(), "files"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { files.Close() })
-	ts := httptest.NewServer(New(feed.New(), files, testKey, http.NotFoundHandler()))
+	ts := httptest.NewUnstartedServer(New(feed.New(), files, testKey, http.NotFoundHandler()))
+	ts.Config.BaseContext = func(net.Listener) context.Context { return ctx }
+	ts.Start()
 	t.Cleanup(ts.Close)
 
 	jar, err := cookiejar.New(nil)
@@ -87,47 +96,16 @@ func TestInvalidMessagesAreRejected(t *testing.T) {
 	}
 }
 
-// A quiet stream must not stay silent until the first keep-alive. The client's
-// timeout is shorter than that, so this fails if nothing is sent at once.
-func TestStreamSendsDataImmediately(t *testing.T) {
-	ts, client := newTestServer(t)
-	join(t, ts, client)
-
-	resp, err := client.Get(ts.URL + "/api/events")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-
-	line, err := bufio.NewReader(resp.Body).ReadString('\n')
-	if err != nil {
-		t.Fatal(err)
-	}
-	if line != ": connected\n" {
-		t.Fatalf("first line = %q, want the greeting", line)
-	}
-}
-
 func TestPostedMessageIsStreamed(t *testing.T) {
 	ts, client := newTestServer(t)
 	join(t, ts, client)
-
-	resp, err := client.Get(ts.URL + "/api/events")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
+	stream := openStream(t, ts, client)
+	stream.next(t) // the session
 
 	if got := post(t, ts, client, `{"text":"hello"}`); got != http.StatusCreated {
 		t.Fatalf("post status = %d, want 201", got)
 	}
-
-	// Skip the greeting comment and the blank lines to reach the event.
-	lines := bufio.NewScanner(resp.Body)
-	for lines.Scan() && !strings.HasPrefix(lines.Text(), "data: ") {
-	}
-	line := lines.Text()
-	if !strings.Contains(line, `"text":"hello"`) {
-		t.Fatalf("event = %q, want the posted message", line)
+	if name, data := stream.next(t); name != "item" || !strings.Contains(data, `"text":"hello"`) {
+		t.Fatalf("event = %s %s, want the posted message", name, data)
 	}
 }
