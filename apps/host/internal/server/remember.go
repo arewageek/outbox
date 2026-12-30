@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/arewageek/outbox/apps/host/internal/devices"
@@ -13,6 +14,7 @@ func (s *server) postRemember(w http.ResponseWriter, r *http.Request) {
 	if !s.remembers(r) {
 		key, err := s.devices.Remember()
 		if err != nil {
+			log.Printf("Could not remember a device: %v", err)
 			http.Error(w, "Could not remember this device.", http.StatusInternalServerError)
 			return
 		}
@@ -25,6 +27,7 @@ func (s *server) postRemember(w http.ResponseWriter, r *http.Request) {
 // it may stay, as if it had scanned this session's QR code.
 func (s *server) deleteRemember(w http.ResponseWriter, r *http.Request) {
 	if err := s.devices.Forget(cookieValue(r, rememberCookie)); err != nil {
+		log.Printf("Could not forget a device: %v", err)
 		http.Error(w, "Could not forget this device.", http.StatusInternalServerError)
 		return
 	}
@@ -36,16 +39,24 @@ func (s *server) deleteRemember(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) remembers(r *http.Request) bool {
 	key := cookieValue(r, rememberCookie)
-	return key != "" && s.devices.Recognize(key)
+	if key == "" {
+		return false
+	}
+	known, err := s.devices.Recognize(key)
+	if err != nil {
+		log.Printf("Could not check a remembered device: %v", err)
+	}
+	return known
 }
 
 // renew keeps a remembered device from expiring while it is in use.
 func (s *server) renew(w http.ResponseWriter, r *http.Request) {
 	key := cookieValue(r, rememberCookie)
-	// If this fails, the device only expires sooner.
-	if s.devices.Renew(key) == nil {
-		keepRemembered(w, key, deviceID(r))
+	if err := s.devices.Renew(key); err != nil {
+		log.Printf("Could not renew a remembered device: %v", err)
+		return // it only expires sooner
 	}
+	keepRemembered(w, key, deviceID(r))
 }
 
 // keepRemembered makes the browser keep its cookies after it is closed.

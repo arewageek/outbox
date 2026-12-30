@@ -1,0 +1,50 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"os"
+	"strconv"
+
+	"github.com/arewageek/outbox/apps/host/internal/network"
+	"github.com/mdp/qrterminal/v3"
+)
+
+// joinHosts returns the addresses devices can use, best first. A name is best,
+// because it stays the same when the network changes.
+func joinHosts(ctx context.Context, name, host string) ([]string, error) {
+	if host != "" {
+		return []string{host}, nil
+	}
+
+	address, err := network.LANAddress()
+	if err != nil {
+		return nil, fmt.Errorf("could not find your network address, set it with --host: %w", err)
+	}
+
+	localName := network.LocalName(name)
+	if localName == "" {
+		return nil, fmt.Errorf("--name %q needs at least one letter or number", name)
+	}
+	if err := network.Announce(ctx, localName); err != nil {
+		fmt.Fprintf(os.Stderr, "Cannot use the name %s: %v.\nThe link below has a number instead. To try another name, use --name.\n\n", localName, err)
+		return []string{address}, nil
+	}
+	return []string{localName, address}, nil
+}
+
+func printInstructions(hosts []string, port int, key string) {
+	joinURL := func(host string) string {
+		return fmt.Sprintf("http://%s/join?key=%s", net.JoinHostPort(host, strconv.Itoa(port)), key)
+	}
+
+	best, backups := hosts[0], hosts[1:]
+	fmt.Printf("outbox %s\n\nScan to join from a device on the same Wi-Fi:\n\n", version)
+	qrterminal.GenerateHalfBlock(joinURL(best), qrterminal.L, os.Stdout)
+	fmt.Printf("\n%s\n\n", joinURL(best))
+	for _, backup := range backups {
+		fmt.Printf("If that does not open: %s\n", joinURL(backup))
+	}
+	fmt.Printf("On this computer: %s\n\nPress Ctrl+C to stop.\n", joinURL("localhost"))
+}

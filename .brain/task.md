@@ -8,7 +8,7 @@
 - [ ] Test file sharing on real phones, including iPhone photos (HEIC) and videos
 - [ ] Device names and connected list
 - [ ] Send to one device
-- [ ] Decide how users install the CLI
+- [ ] Publish the first release
 
 ## Completed Tasks
 - [x] Product requirements (PRD.md)

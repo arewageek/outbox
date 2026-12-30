@@ -26,6 +26,7 @@ No new package was added.
 | The device cookie lasts as long | My own messages stay on the right after the browser was closed |
 | Asked in a card, once per session | It is a one-time choice, so it does not belong in the header |
 | Forgetting keeps the device in until the host stops | Being thrown out halfway through sending something would be a surprise |
+| The host prints why devices are not recognized | A damaged file would otherwise look as if every device had been forgotten |
 
 ## Limits
 

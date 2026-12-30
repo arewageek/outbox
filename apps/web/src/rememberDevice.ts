@@ -14,14 +14,3 @@ async function sendRemember(method: 'POST' | 'DELETE') {
     throw new Error(await response.text())
   }
 }
-
-const declinedKey = 'outbox-remember-declined'
-
-export function hasDeclined(session: string): boolean {
-  return localStorage.getItem(declinedKey) === session
-}
-
-/** Stops the app from asking again during this session. */
-export function decline(session: string) {
-  localStorage.setItem(declinedKey, session)
-}

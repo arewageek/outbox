@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -50,16 +51,16 @@ func (s *Store) Remember() (key string, err error) {
 }
 
 // Recognize reports whether key belongs to a remembered device.
-func (s *Store) Recognize(key string) bool {
+func (s *Store) Recognize(key string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	devices, err := s.load()
 	if err != nil {
-		return false
+		return false, err
 	}
 	_, known := devices[hash(key)]
-	return known
+	return known, nil
 }
 
 // Renew starts the lifetime of a remembered device again.
@@ -114,7 +115,7 @@ func (s *Store) load() (lastUsed, error) {
 	}
 	devices := lastUsed{}
 	if err := json.Unmarshal(content, &devices); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s is damaged, run \"outbox forget\" to start over: %w", s.path, err)
 	}
 	maps.DeleteFunc(devices, func(_ string, used time.Time) bool {
 		return s.now().Sub(used) > Lifetime

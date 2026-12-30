@@ -1,0 +1,89 @@
+name: Release
+
+# A version tag makes a draft release. Pull requests only build and test.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - apps/host/**
+      - packaging/**
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # to see whether the tag is on main
+      - id: version
+        run: |
+          version=$(packaging/release-version.sh "$TAG")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+  installer:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu, runner: ubuntu-latest, file: outbox.deb }
+          - { system: mac, runner: macos-latest, file: Outbox.dmg }
+          - { system: windows, runner: windows-latest, file: Outbox-Setup.exe }
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/host/go.mod
+          cache-dependency-path: apps/host/go.sum
+      - run: pnpm --dir apps/web install
+      - run: pnpm --dir apps/web build
+      - run: go test ./...
+        working-directory: apps/host
+      - name: Build the installer
+        run: packaging/${{ matrix.system }}/build.sh "${{ needs.version.outputs.version }}"
+      - name: Install and open Outbox
+        run: packaging/${{ matrix.system }}/test.sh "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.system }}
+          path: bin/${{ matrix.file }}
+          if-no-files-found: error
+
+  draft-release:
+    if: github.ref_type == 'tag'
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+      - run: sha256sum * > checksums.txt
+        working-directory: installers
+      - run: gh release create "$GITHUB_REF_NAME" installers/* --draft --verify-tag --generate-notes
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
