@@ -8,10 +8,17 @@ How a version tag becomes installers for Windows, Mac and Ubuntu.
   [PrivilegesRequired](https://jrsoftware.org/ishelp/topic_setup_privilegesrequired.htm),
   [silent install](https://jrsoftware.org/ishelp/topic_setupcmdline.htm),
   [compiler options](https://jrsoftware.org/ishelp/topic_isppcc.htm).
-- Mac: [Safely open apps on your Mac](https://support.apple.com/en-us/102445).
+  Pages describe version 7. GitHub's machine has 6.7.1, so I checked its
+  options in the [6.7.1 source](https://github.com/jrsoftware/issrc/blob/is-6_7_1/Projects/ISCC.dpr).
+- Windows warning: [SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+- Mac: [Safely open apps on your Mac](https://support.apple.com/en-us/102445), and
+  [signing on Apple chips](https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_0_1-universal-apps-release-notes):
+  every program needs a signature, and one without an identity is enough.
 - Ubuntu: [dpkg-deb](https://manpages.ubuntu.com/manpages/noble/en/man1/dpkg-deb.1.html),
   [desktop entry keys](https://specifications.freedesktop.org/desktop-entry-spec/latest/recognized-keys.html).
-- GitHub: [gh release create](https://cli.github.com/manual/gh_release_create),
+- GitHub: [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs),
+  [checkout](https://github.com/actions/checkout),
+  [gh release create](https://cli.github.com/manual/gh_release_create),
   [what is on the Windows machine](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md)
   (Inno Setup is).
 - `go doc os/signal`, section Windows.
@@ -19,12 +26,13 @@ How a version tag becomes installers for Windows, Mac and Ubuntu.
 ## Making a release
 
 1. Push a tag from `main`: `git tag v0.1.0`, then `git push origin v0.1.0`.
-2. `release.yml` builds each installer on its own system, installs it, opens
-   Outbox and checks that it answers. Any failure stops the release.
-3. It makes a **draft** release. I publish it after the checks at the end of this
+2. `release.yml` refuses a tag that is not like `v0.1.0` or is not on `main`.
+3. It builds each installer on its own system, installs it, checks the version,
+   opens Outbox and checks that it answers. Any failure stops the release.
+4. It makes a **draft** release. I publish it after the checks at the end of this
    note.
 
-Pull requests that touch the host or `packaging/` run step 2 as well. Their
+Pull requests that touch the host or `packaging/` run step 3 as well. Their
 installers can be downloaded from the workflow run.
 
 ## Design decisions
@@ -44,10 +52,10 @@ installers can be downloaded from the workflow run.
 The `.ico` and `.icns` files were made from `packaging/icon/outbox.svg`. Make
 them again if the logo changes.
 
-## What differs from the docs
+## Inno Setup versions
 
-The Inno Setup help describes long options such as `--define`. Version 6.7.1, on
-GitHub's Windows machine, answers "Unknown option". `build.sh` uses `-d` instead.
+Long options such as `--define` came with version 7. Version 6.7.1 knows only
+the short ones, so `build.sh` uses `-d`, which works in both.
 
 ## Limits
 

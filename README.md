@@ -23,7 +23,8 @@ time. Continue only if you downloaded the file from the link above.
 
 - **Mac:** try to open Outbox, then go to System Settings > Privacy & Security,
   scroll down and click Open Anyway.
-- **Windows:** if a blue window appears, click More info, then Run anyway.
+- **Windows:** if it says "Windows protected your PC", click More info, then Run
+  anyway.
 
 If your firewall asks, allow Outbox on private networks. Other devices cannot
 join otherwise.
@@ -32,16 +33,16 @@ join otherwise.
 
 Open Outbox from your apps. A terminal window shows a QR code.
 
-Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C or
-close the window to end the session, which clears everything shared.
+Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C or close the
+window to end the session, which clears everything shared.
 
 To send files, tap the paperclip, or paste or drop them into the page. Any type
 and size works, as long as this computer has room. While Outbox runs they are
 kept in your user cache folder, under `outbox/<port>`, and deleted when it stops.
 
 To skip scanning next time, tap "Remember" when asked and bookmark the page. A
-device is forgotten after 30 days without use. To forget one
-sooner, tap "Connected" on it. To forget every device, run this in a terminal:
+device is forgotten after 30 days without use. To forget one sooner, tap
+"Connected" on it. To forget every device, run this in a terminal:
 
 | Computer | Command |
 | --- | --- |
@@ -53,7 +54,8 @@ The link uses your computer's name, such as `http://outbox-laptop.local:4321`, s
 it stays the same when your Wi-Fi or address changes. If a device cannot open it,
 use the link with numbers printed below it.
 
-You can add these options after the same command, in place of `forget`:
+To start Outbox with one of these options, run the same command with the option
+in place of `forget`:
 
 - `--name` picks another name: `--name kitchen` gives `kitchen.local`.
 - `--host` puts an address of your choice in the QR code instead of the name.

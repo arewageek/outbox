@@ -35,8 +35,12 @@ automatically and the Go side needs no library.
 ```
 apps/
 ├── host/                      module github.com/arewageek/outbox/apps/host
-│   ├── cmd/outbox/main.go     flags, startup, QR code, shutdown
-│   ├── cmd/outbox/web.go      serves the built web app, or proxies to Vite
+│   ├── cmd/outbox/
+│   │   ├── main.go            options and commands
+│   │   ├── run.go             startup and shutdown, plus tests
+│   │   ├── join.go            join addresses, QR code
+│   │   ├── devices.go         where devices are saved, `outbox forget`
+│   │   └── web.go             serves the built web app, or proxies to Vite
 │   └── internal/
 │       ├── feed/              items and subscribers, plus tests
 │       ├── devices/           remembered devices, plus tests
@@ -66,7 +70,8 @@ apps/
         ├── StatusIndicator.tsx connection status
         ├── DeviceMenu.tsx     lets a remembered device forget itself
         ├── RememberPrompt.tsx asks once whether to remember this device
-        ├── rememberDevice.ts  remember, forget, and "Not now"
+        ├── rememberDevice.ts  asks the host to remember or forget
+        ├── promptDeclined.ts  keeps "Not now" for the session
         ├── Icons.tsx          minimal inline SVG stroke icons
         ├── styles.css
         ├── feed/              what is shown
@@ -103,13 +108,15 @@ apps/
 
 ## 2. Host
 
-### Startup (`main.go`)
+### Startup (`main.go`, `run.go`, `join.go`)
 1. Flags: `--port` (default 4321), `--name` (default `outbox-<computer name>`),
    `--host` (address to use instead of the name), `--dev-server` (development
-   only, see Development).
+   only, see Development), `--keep-open` (wait for Enter after an error) and
+   `--version`.
 2. Choose the web app handler (`web.go`): the embedded files, with a warning if
    there is no `index.html`, or a reverse proxy to `--dev-server`.
-3. Listen on all interfaces at the port, then create the folder for shared files.
+3. Listen on all interfaces at the port. If another program answers there, say
+   that the port is taken. Then create the folder for shared files.
 4. Choose the addresses for the join link (`joinHosts`): only `--host` if given.
    Otherwise the name, with the detected address as a backup.
    `network.LANAddress()` "connects" over UDP to `192.0.2.1:9`. Nothing is sent;
@@ -120,13 +127,13 @@ apps/
    because event streams stay open.
 7. Print the version, a QR code (half blocks, error level L), the join link, the
    backup link and a `localhost` link.
-8. On Ctrl+C, SIGTERM or SIGHUP (terminal closed), the server's base context is cancelled, which ends the
-   event streams. `Shutdown` waits up to 3s, cuts off any uploads still running,
+8. On Ctrl+C, SIGTERM or SIGHUP (terminal closed), the server's base context is
+   cancelled, which ends the event streams. `Shutdown` waits up to 3s, cuts off any uploads still running,
    deletes the shared files and prints "Session ended.".
 
 Errors go to stderr as `outbox: ...` with exit code 1.
 
-`version` is `dev` unless set with `-ldflags "-X main.version=..."`.
+`version` is `dev` unless `packaging/build-host.sh` sets it from the release tag.
 
 ### Name on the local network (`name.go`, `announce.go`)
 - mDNS lets devices look up names ending in `.local` with no DNS server. The
@@ -199,7 +206,7 @@ There is no database. The only record is `feed.Item`:
 ### Feed (`feed.go`)
 - Each item records its sender, which is never sent to devices.
 - A mutex guards the item slice and the set of subscriber channels.
-- `AddText(text)` and `AddFile(file)` number the item, append it and send it
+- `AddText(sender, text)` and `AddFile(sender, file)` number the item, append it and send it
   to every subscriber without blocking.
 - `Subscribe()` returns a copy of the history, a channel for later items and a
   `cancel` function. Both are taken under one lock, so no item is missed or
@@ -234,7 +241,7 @@ There is no database. The only record is `feed.Item`:
 
 ### Send and receive
 1. `Composer` calls `sendMessage`, which POSTs the text.
-2. The host validates it and calls `feed.Add`.
+2. The host validates it and calls `feed.AddText`.
 3. Every open stream, including the sender's, writes the item.
 4. `useFeed` appends it unless an item with that `id` is already shown.
 
@@ -258,8 +265,8 @@ and does not stop the rest.
 
 ### Remember a device
 1. A card above the composer asks "Skip scanning next time?". "Not now" hides it
-   for the session. "Remember" sends `POST /api/remember`. The host creates a random
-   key, saves its hash with the date, and sets it as the `outbox_remember`
+   for the session. "Remember" sends `POST /api/remember`. The host creates a
+   random key, saves its hash with the date, and sets it as the `outbox_remember`
    cookie for 30 days. The device cookie then lasts as long.
 2. `requireKey` accepts either the session key or a remembered key.
 3. Every time a remembered device connects, its 30 days start again.
@@ -267,9 +274,11 @@ and does not stop the rest.
    device". It sends `DELETE /api/remember`, which removes the key from the host
    and the device. The device keeps this session's key, so it can stay until the
    host stops.
-5. `outbox forget` forgets every device by deleting the file. The host reads it for every check, so a
-   running host notices too. A page that is already open keeps its stream until
-   it reconnects or the host stops.
+5. `outbox forget` forgets every device by deleting the file. The host reads it
+   for every check, so a running host notices too. A page that is already open
+   keeps its stream until it reconnects or the host stops.
+6. If the file cannot be read, remembered devices have to scan, and the host
+   prints why. `outbox forget` also clears a damaged file.
 
 The file is `outbox/devices.json` in the user's config folder, readable only by
 the user. It is the only thing kept between sessions.
@@ -477,9 +486,11 @@ WebSocket, to Vite, so the printed link and QR code work unchanged.
 and on pull requests.
 
 ### Releases
-`.github/workflows/release.yml` runs on version tags (`v*`). For each system it
-runs `packaging/<system>/build.sh VERSION`, then `test.sh`, which installs
-Outbox, opens it and waits for the web app. It then makes a draft release.
+`.github/workflows/release.yml` runs on version tags. `release-version.sh`
+refuses a tag that is not like `v0.1.0`, or that is not on `main`. For each
+system it then runs `packaging/<system>/build.sh VERSION` and `test.sh VERSION`,
+which installs Outbox, checks its version, opens it and waits for the web app.
+Last, it makes a draft release.
 Pull requests that touch the host or `packaging/` build and test only.
 
 | System | File | Opens in a terminal through |
@@ -495,8 +506,9 @@ See [releases.md](../docs/learn/releases.md).
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
   are rejected; a posted message is streamed.
-- `devices_test.go`: devices survive a restart, expire and can be forgotten, alone or all at once; keys
-  are not stored.
+- `devices_test.go`: devices survive a restart, expire and can be forgotten,
+  alone or all at once; keys are not stored; a damaged file is reported.
+- `run_test.go`: a taken port is explained; other errors are kept.
 - `remember_test.go`: only remembered devices join the next session;
   a device can forget itself.
 - `events_test.go`: only the sender sees an item as its own; each run has its own
@@ -507,7 +519,8 @@ See [releases.md](../docs/learn/releases.md).
   nothing; an ID cannot leave the folder.
 - `web_test.go`: requests are forwarded to the dev server.
 - `name_test.go`: text becomes a valid name.
-- Not tested: the web app, `announce.go`, `address.go` and the startup code in `main.go`.
+- Not tested: the web app, `announce.go`, `address.go`,
+  `join.go` and most of `run.go`.
 
 ## 7. Known gaps and planned work
 

@@ -1,24 +1,27 @@
 # Project Architecture (Local)
 
-This document captures project-specific architectural decisions and learned preferences. Information is grouped into topics for efficient lookup.
+Rules that apply to Outbox only. Universal rules are in [global.md](global.md).
 
-## PROJECT_STANDARDS
-> High-level rules specific to this codebase.
+## INTERFACE
+> The app shows only what someone needs to decide.
 
-### Topic A
-- **RULE**: [Standard statement]
-- **CONTEXT**: [Why it exists]
-- **IMPLEMENTATION**: [Code or directory details]
+### Words
+- **RULE**: Use plain words, and one name for one thing.
+- **IMPLEMENTATION**: The computer running Outbox is the "host". What joins it is a "device".
 
-## LEARNED_PREFERENCES
-> Preferences captured during the development lifecycle.
+### Header
+- **RULE**: The header says where you are and whether you are connected. One-time choices go elsewhere.
+- **IMPLEMENTATION**: See `RememberPrompt.tsx` and `DeviceMenu.tsx`.
 
-### Component Design
-- **RULE**: [Preference statement]
-- **CONTEXT**: [User feedback or specific project need]
+## RELEASES
+> How versions are named and built.
 
-## INFRASTRUCTURE_SPECIFICS
-> Rules related to the project's specific deployment or runtime.
+### Version
+- **RULE**: The release tag is the only place with the version number.
+- **CONTEXT**: The tag and the app cannot disagree.
+- **IMPLEMENTATION**: `packaging/release-version.sh`.
 
-### Runtime Environment
-- **RULE**: [Environment constraint]
+### Build Tools
+- **RULE**: Read the documentation for the tool version that GitHub's machines have.
+- **CONTEXT**: Options change between versions.
+- **IMPLEMENTATION**: Sources are listed in `docs/learn/releases.md`.
