@@ -1,5 +1,9 @@
 # Image sharing
 
+Images now share one path with every other file: read
+[file-sharing.md](file-sharing.md) for uploads, types and progress. This note
+covers how images are shown.
+
 A device uploads an image to the host, which saves it to disk and adds a feed
 item pointing to it. Other devices load it from the host.
 
@@ -56,14 +60,6 @@ Tailwind CSS: [grid-template-columns](https://tailwindcss.com/docs/grid-template
 | `useEffectEvent` for paste and drop | The listeners are added once but always call the latest handler |
 | Fixed preview height | The feed does not jump while images load. Small images are enlarged |
 | `object-cover` on the preview | No empty strips around wide or tall images. Their edges are cropped in the preview only |
-
-## Building on it
-
-- More file types: extend `imageTypes` in `server/images.go`. Anything a browser
-  could run, such as HTML or SVG, must be sent as a download, not shown.
-- Video and other files can reuse `storage.Store`.
-- Progress and cancel need `XMLHttpRequest` in `sendImage.ts`, or another way to
-  observe the upload. Check the documentation first.
 
 ## Tested
 

@@ -5,9 +5,7 @@
   tap to copy, reconnect)
 
 ## Todo List
-- [ ] Test image sharing on real phones, including an iPhone (HEIC)
-- [ ] Share video and other files
-- [ ] Upload progress and cancel
+- [ ] Test file sharing on real phones, including iPhone photos (HEIC) and videos
 - [ ] Show a session-ended notice when the host stops
 - [ ] Fix possible hidden messages after a host restart
 - [ ] Device names and connected list
@@ -21,4 +19,5 @@
 - [x] Share images
 - [x] Show own messages on the right
 - [x] Group images sent together
+- [x] Share videos and other files, with progress and cancel
 - [x] dotbrain context layer, vision and blueprint

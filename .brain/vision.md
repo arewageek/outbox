@@ -4,7 +4,7 @@
 > other devices join by scanning a QR code, and everything shared disappears
 > when it stops.
 >
-> **Today it shares text and images.** Video and other files are planned.
+> **Today it shares text, photos, videos and any other file.**
 > Requirements are in [PRD.md](../PRD.md); design detail is in
 > [blueprint.md](blueprint.md).
 
@@ -63,14 +63,14 @@ There is no business model. Outbox is MIT-licensed and free.
 | Reconnect and catch up | Built |
 | Share images, several at once | Built |
 | Group images sent together, save one or all | Built |
-| Videos and other files | Planned |
+| Videos and other files | Built |
 | Send to one device | Planned |
 | Device names and who is connected | Planned |
-| Drag and drop and paste of images | Built |
-| Upload progress and cancel | Planned |
+| Drag and drop and paste of files | Built |
+| Upload progress and cancel | Built |
 | Session-ended notice the moment the host stops | Partly built (see blueprint, Known gaps) |
 
-Image sharing has been tested in headless Chromium on Linux, not on a real
+File sharing has been tested in headless Chromium on Linux, not on a real
 phone.
 
 ### Out of scope for version 1
@@ -87,10 +87,10 @@ device. Use Outbox only on networks you trust.
 
 ## 3. Goals & Roadmap
 
-- **Done:** project setup, join by QR code, text and image sharing.
-- **Next:** test image sharing on real phones. This is the author's main daily
+- **Done:** project setup, join by QR code, text and file
+  sharing, with upload progress and cancel.
+- **Next:** test file sharing on real phones. This is the author's main daily
   use.
-- **Then:** video and other files, with upload progress and cancel.
 - **Then, to complete version 1:** device names, who is connected, sending to
   one device.
 - **Later ideas:** Tailscale for use away from home, encrypted connections,
