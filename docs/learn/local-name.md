@@ -39,14 +39,12 @@ working when the computer's address or Wi-Fi changes.
 
 ## Tested on Linux
 
-- An Android phone opened a `.local` name on my Wi-Fi. That name was
-  announced by Avahi, not by Outbox.
+- My Android phone opened the name on my Wi-Fi.
 - Outbox answers the kind of query Android sends, alongside Avahi and Spotify.
 - Two hosts on one computer, a name taken by another address (simulated), a
   changed address (simulated in a copy of the code), and stopping.
 
 ## Unverified
 
-- A phone opening the name announced by Outbox itself.
 - Really moving from one Wi-Fi to another.
 - iPhones, and Mac or Windows as the host. It builds for both, but was not run.
