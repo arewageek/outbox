@@ -64,6 +64,21 @@ func TestUnusedDevicesAreForgotten(t *testing.T) {
 	}
 }
 
+func TestForgetKeepsOtherDevices(t *testing.T) {
+	store := NewStore(filepath.Join(t.TempDir(), "devices.json"))
+	phone, laptop := remember(t, store), remember(t, store)
+
+	if err := store.Forget(phone); err != nil {
+		t.Fatal(err)
+	}
+	if store.Recognize(phone) {
+		t.Error("the forgotten device is still remembered")
+	}
+	if !store.Recognize(laptop) {
+		t.Error("another device was forgotten too")
+	}
+}
+
 func TestForgetAllReachesARunningHost(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "devices.json")
 	running := NewStore(path)

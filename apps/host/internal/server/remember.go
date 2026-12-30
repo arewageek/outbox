@@ -21,6 +21,19 @@ func (s *server) postRemember(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// deleteRemember makes this device scan again next time. Until the host stops
+// it may stay, as if it had scanned this session's QR code.
+func (s *server) deleteRemember(w http.ResponseWriter, r *http.Request) {
+	if err := s.devices.Forget(cookieValue(r, rememberCookie)); err != nil {
+		http.Error(w, "Could not forget this device.", http.StatusInternalServerError)
+		return
+	}
+	setCookie(w, rememberCookie, "", deleteNow)
+	setCookie(w, keyCookie, s.key, untilBrowserCloses)
+	setCookie(w, deviceCookie, deviceID(r), untilBrowserCloses)
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *server) remembers(r *http.Request) bool {
 	key := cookieValue(r, rememberCookie)
 	return key != "" && s.devices.Recognize(key)

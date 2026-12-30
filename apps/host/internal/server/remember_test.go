@@ -72,6 +72,33 @@ func TestOnlyRememberedDevicesJoinTheNextSession(t *testing.T) {
 	}
 }
 
+func TestDeviceCanForgetItself(t *testing.T) {
+	remembered := devices.NewStore(filepath.Join(t.TempDir(), "devices.json"))
+	first := startServer(t, context.Background(), testKey, remembered)
+	phone := newClient(t)
+	join(t, first, phone)
+	remember(t, first, phone)
+
+	// The phone gets into this session only because it is remembered.
+	second := startServer(t, context.Background(), "second secret", remembered)
+	request, err := http.NewRequest(http.MethodDelete, second.URL+"/api/remember", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := phone.Do(request)
+	if got := status(t, resp, err); got != http.StatusNoContent {
+		t.Fatalf("forget status = %d, want 204", got)
+	}
+	if isRemembered(t, second, phone) {
+		t.Error("the phone is still remembered")
+	}
+
+	third := startServer(t, context.Background(), "third secret", remembered)
+	if got := connectStatus(t, third, phone); got != http.StatusUnauthorized {
+		t.Errorf("next session status = %d, want 401", got)
+	}
+}
+
 func TestStrangersCannotBeRemembered(t *testing.T) {
 	ts, stranger := newTestServer(t)
 	if got := remember(t, ts, stranger); got != http.StatusUnauthorized {

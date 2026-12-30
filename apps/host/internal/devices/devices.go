@@ -78,6 +78,19 @@ func (s *Store) Renew(key string) error {
 	return s.save(devices)
 }
 
+// Forget makes key useless. It does nothing if the key is unknown.
+func (s *Store) Forget(key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	devices, err := s.load()
+	if err != nil {
+		return err
+	}
+	delete(devices, hash(key))
+	return s.save(devices)
+}
+
 // ForgetAll forgets every device.
 func (s *Store) ForgetAll() error {
 	s.mu.Lock()
