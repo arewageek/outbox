@@ -68,7 +68,7 @@ There is no business model. Outbox is MIT-licensed and free.
 | Device names and who is connected | Planned |
 | Drag and drop and paste of files | Built |
 | Upload progress and cancel | Built |
-| Session-ended notice the moment the host stops | Partly built (see blueprint, Known gaps) |
+| Session-ended notice the moment the host stops | Built |
 
 File sharing has been tested in headless Chromium on Linux, not on a real
 phone.
