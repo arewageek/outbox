@@ -28,6 +28,8 @@ Traffic is not encrypted, so use Outbox only on networks you trust.
 
 - `apps/host`: Go CLI that serves the web app and relays the feed
 - `apps/web`: React web app
+  - `src/feed`: what devices see
+  - `src/composer`: how they send
 
 ## Development
 

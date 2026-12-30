@@ -55,24 +55,33 @@ apps/
     ├── public/.gitkeep        see Build
     └── src/
         ├── main.tsx           renders App, loads styles
-        ├── App.tsx            sticky topbar, status, feed, scroll jump, dock
-        ├── useFeed.ts         event stream, items, status
-        ├── sendMessage.ts     POST helper
-        ├── sendImage.ts       upload one image
-        ├── useImageSender.ts  upload several in order, count and errors
-        ├── usePasteAndDrop.ts files pasted or dropped on the page
-        ├── AttachButton.tsx   image picker
-        ├── ImageBubble.tsx    image preview, full view, Save
-        ├── ImageGroup.tsx     images sent together, Save all
-        ├── groupItems.ts      puts images sent together into one entry
-        ├── ImageViewer.tsx    full screen view
-        ├── formatTime.ts      time shown on bubbles
-        ├── Composer.tsx       auto-growing input pill, IME-safe send
-        ├── FeedItem.tsx       text message card, links, collapse, copy, time
-        ├── parseText.ts       URL linkifier and single-URL detector
+        ├── App.tsx            puts the header, feed and composer together
+        ├── Header.tsx         title and connection status
         ├── Icons.tsx          minimal inline SVG stroke icons
-        ├── copyText.ts        clipboard with fallback
-        └── styles.css
+        ├── styles.css
+        ├── feed/              what is shown
+        │   ├── useFeed.ts         event stream, items, status
+        │   ├── useFeedScroll.ts   keeps the newest in view, counts unseen
+        │   ├── groupItems.ts      puts images sent together into one entry
+        │   ├── Bubble.tsx         side, shape and footer shared by all bubbles
+        │   ├── TextBubble.tsx     text, collapse, copy, time
+        │   ├── LinkedText.tsx     text with clickable links
+        │   ├── ImageBubble.tsx    one image, Save
+        │   ├── ImageGroup.tsx     images sent together, Save all
+        │   ├── ImageViewer.tsx    full screen view
+        │   ├── useCopy.ts         copies and reports the result
+        │   ├── copyText.ts        clipboard with fallback
+        │   ├── parseText.ts       URL linkifier and single-URL detector
+        │   └── formatTime.ts      time shown on bubbles
+        └── composer/          what is sent
+            ├── Composer.tsx       auto-growing input pill, IME-safe send
+            ├── AttachButton.tsx   image picker
+            ├── Notice.tsx         error and connection messages
+            ├── useFocusOnType.ts  typing anywhere focuses the text box
+            ├── usePasteAndDrop.ts files pasted or dropped on the page
+            ├── useImageSender.ts  upload several in order, count and errors
+            ├── sendImage.ts       upload one image
+            └── sendMessage.ts     POST helper
 ```
 
 ## 2. Host
@@ -212,10 +221,12 @@ The composer shows how many are still sending, and why one failed.
 | Where | State |
 |---|---|
 | `useFeed` | `items`, `status` |
-| `App` | `unseenCount` (plus scroll refs) |
+| `useFeedScroll` | `unseenCount` (plus scroll refs) |
 | `Composer` | `text`, `sending`, `failed` |
 | `useImageSender` | `pending`, `error` |
-| `FeedItem` | `copyState`, `expanded` |
+| `useCopy` | `copyState` |
+| `TextBubble` | `expanded` (in `LongText`) |
+| `ImageBubble`, `ImageGroup` | `viewing` |
 
 There is no router or state library. Styling uses Tailwind CSS v4 via
 `@tailwindcss/vite` with semantic CSS custom properties mapped in `@theme inline`.
@@ -229,7 +240,7 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
 | `reconnecting` | error, browser still retrying | Reconnecting… |
 | `expired` | error, stream closed for good | Session ended |
 
-### Feed & scrolling (`App.tsx`)
+### Feed & scrolling (`App.tsx`, `Header.tsx`, `useFeedScroll.ts`)
 - Slim `48px` sticky top bar carries the geometric `OutboxMark`, title, and a
   minimal colored dot + status label.
 - Empty sessions show a quiet 2-line centered prompt ("Nothing shared yet", or
@@ -259,6 +270,10 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
   bottom. On failure the text stays and "Not sent. Check your connection and try
   again." is shown.
 
+### Bubbles (`Bubble.tsx`)
+- `Bubble` sets the side, colour and corners. Every kind of item is shown in one.
+- `BubbleFooter` holds the save action and the time.
+
 ### Image item (`ImageBubble.tsx`)
 - A preview of fixed height, so the feed does not jump while images load. Small
   images are enlarged. The preview fills its frame, so very wide or very tall
@@ -284,7 +299,7 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
 - Save downloads the image shown. In a group, arrow buttons and keys move
   between images, with a counter.
 
-### Feed item (`FeedItem.tsx` & `parseText.ts`)
+### Text bubble (`TextBubble.tsx`, `LinkedText.tsx` & `parseText.ts`)
 - Tight, content-sized chat bubbles (`w-fit`, `max-w-[88%] sm:max-w-[82%]`)
   with hairline rings so message text stays natively selectable and `http(s)`
   URLs are rendered as clickable links (stripping trailing punctuation while
@@ -342,7 +357,8 @@ General rules are in [memory/global.md](memory/global.md).
 
 ### Naming
 - Go: short lowercase package names; one concern per file.
-- React: components in `PascalCase.tsx`, hooks and helpers in `camelCase.ts`,
+- React: `feed/` is what is shown, `composer/` is what is sent. Components in
+  `PascalCase.tsx`, hooks and helpers in `camelCase.ts`,
   named exports.
 - Formatting: `gofmt`; Biome with 2 spaces, single quotes, no semicolons, 80
   columns. `.editorconfig` covers the rest.
