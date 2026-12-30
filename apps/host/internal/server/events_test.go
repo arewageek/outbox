@@ -5,11 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"net/http/cookiejar"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/arewageek/outbox/apps/host/internal/devices"
 )
 
 type eventStream struct {
@@ -76,7 +77,7 @@ func TestStreamStartsWithTheSession(t *testing.T) {
 func TestDevicesAreToldWhenTheHostStops(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
-	ts, client := newStoppableServer(t, ctx)
+	ts, client := startServer(t, ctx, testKey, devices.NewStore(filepath.Join(t.TempDir(), "devices.json"))), newClient(t)
 	join(t, ts, client)
 	stream := openStream(t, ts, client)
 	stream.next(t) // the session
@@ -91,11 +92,7 @@ func TestOnlyTheSenderSeesAnItemAsMine(t *testing.T) {
 	ts, phone := newTestServer(t)
 	join(t, ts, phone)
 
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	laptop := &http.Client{Jar: jar, Timeout: 5 * time.Second}
+	laptop := newClient(t)
 	join(t, ts, laptop)
 
 	if got := post(t, ts, phone, `{"text":"hi"}`); got != http.StatusCreated {
