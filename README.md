@@ -2,8 +2,7 @@
 
 Share text and files between your devices over the same Wi-Fi.
 
-Status: early. Devices can join and share text and images. Video and other
-files come next.
+Status: early. Devices can join and share text, photos, videos and any other file.
 See [PRD.md](PRD.md).
 
 ## Run
@@ -14,9 +13,9 @@ See [PRD.md](PRD.md).
 Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C to end the
 session, which clears everything shared.
 
-To send images, tap the image button, or paste or drop them into the page.
-JPEG, PNG, GIF and WebP are accepted. While Outbox runs they are kept in your
-user cache folder, under `outbox/<port>`, and deleted when it stops.
+To send files, tap the paperclip, or paste or drop them into the page. Any type
+and size works, as long as this computer has room. While Outbox runs they are
+kept in your user cache folder, under `outbox/<port>`, and deleted when it stops.
 
 - `--host` sets the address in the QR code, if the detected one is wrong (for
   example with a VPN).

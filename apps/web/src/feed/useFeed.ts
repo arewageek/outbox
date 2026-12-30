@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react'
-
-export type SharedImage = {
-  id: string
-  name: string
-  group: string // the same for images sent together
-}
+import type { SharedFile } from './sharedFile'
 
 export type Item = {
   id: number
   text: string
-  image?: SharedImage
+  file?: SharedFile
   sentAt: string
   mine: boolean // sent from this device
 }

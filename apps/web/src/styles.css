@@ -129,6 +129,26 @@
   }
 }
 
+/* Browsers draw the filled part in their own colour unless each is told. */
+.upload-bar {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  background-color: var(--surface-subtle);
+}
+
+.upload-bar::-webkit-progress-bar {
+  background-color: transparent;
+}
+
+.upload-bar::-webkit-progress-value {
+  background-color: var(--accent);
+}
+
+.upload-bar::-moz-progress-bar {
+  background-color: var(--accent);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .animate-message-in {
     animation: message-in 140ms ease-out both;

@@ -14,17 +14,28 @@ const subscriberBuffer = 64
 type Item struct {
 	ID     int       `json:"id"`
 	Text   string    `json:"text"`
-	Image  *Image    `json:"image,omitempty"`
+	File   *File     `json:"file,omitempty"`
 	SentAt time.Time `json:"sentAt"`
 	// Sender identifies the sending device. It is never sent to devices.
 	Sender string `json:"-"`
 }
 
-// Image points to a shared image. Its bytes are stored outside the feed.
-type Image struct {
+// Kind is how a file can be shown.
+type Kind string
+
+const (
+	KindImage Kind = "image"
+	KindVideo Kind = "video"
+	KindOther Kind = "other"
+)
+
+// File points to a shared file. Its bytes are stored outside the feed.
+type File struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// Group is the same for images sent together.
+	Kind Kind   `json:"kind"`
+	Size int64  `json:"size"` // in bytes
+	// Group is the same for files sent together.
 	Group string `json:"group"`
 }
 
@@ -45,9 +56,9 @@ func (f *Feed) AddText(sender, text string) Item {
 	return f.add(Item{Sender: sender, Text: text})
 }
 
-// AddImage shares an image that is already stored.
-func (f *Feed) AddImage(sender string, image Image) Item {
-	return f.add(Item{Sender: sender, Image: &image})
+// AddFile shares a file that is already stored.
+func (f *Feed) AddFile(sender string, file File) Item {
+	return f.add(Item{Sender: sender, File: &file})
 }
 
 // add numbers an item, appends it and sends it to every subscriber.

@@ -1,5 +1,5 @@
 import { type ChangeEvent, useRef } from 'react'
-import { ImageIcon } from '../Icons'
+import { AttachIcon } from '../Icons'
 
 type AttachButtonProps = {
   disabled: boolean
@@ -11,7 +11,7 @@ export function AttachButton({ disabled, onFiles }: AttachButtonProps) {
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     onFiles([...(event.target.files ?? [])])
-    event.target.value = '' // so the same image can be chosen again
+    event.target.value = '' // so the same file can be chosen again
   }
 
   return (
@@ -19,7 +19,6 @@ export function AttachButton({ disabled, onFiles }: AttachButtonProps) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
         multiple
         hidden
         onChange={handleChange}
@@ -27,11 +26,11 @@ export function AttachButton({ disabled, onFiles }: AttachButtonProps) {
       <button
         type="button"
         disabled={disabled}
-        aria-label="Send images"
+        aria-label="Send files"
         onClick={() => inputRef.current?.click()}
         className="flex h-[34px] w-[34px] pointer-coarse:h-11 pointer-coarse:w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted hover:not-disabled:bg-surface-subtle hover:not-disabled:text-ink disabled:cursor-not-allowed disabled:opacity-25"
       >
-        <ImageIcon />
+        <AttachIcon />
       </button>
     </>
   )
