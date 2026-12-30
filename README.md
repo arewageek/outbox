@@ -17,7 +17,13 @@ To send files, tap the paperclip, or paste or drop them into the page. Any type
 and size works, as long as this computer has room. While Outbox runs they are
 kept in your user cache folder, under `outbox/<port>`, and deleted when it stops.
 
-- `--host` sets the address in the QR code, if the detected one is wrong (for
+The link uses your computer's name, such as `http://outbox-laptop.local:4321`, so
+it stays the same when your Wi-Fi or address changes. If a device cannot open it,
+use the link with numbers printed below it.
+
+- `--name` picks another name: `--name kitchen` gives `kitchen.local`.
+- `--host` puts an address of your choice in the QR code instead of the name.
+  Use it if the name does not work and the detected address is wrong (for
   example with a VPN).
 - `--port` changes the port (default 4321). Your firewall must allow it.
 
