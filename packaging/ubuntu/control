@@ -1,0 +1,10 @@
+Package: outbox
+Version: @VERSION@
+Architecture: amd64
+Section: net
+Priority: optional
+Maintainer: arewageek <arewageek@users.noreply.github.com>
+Homepage: https://github.com/arewageek/outbox
+Description: Share text and files between devices on the same Wi-Fi
+ Outbox shows a QR code. Devices that scan it share one live feed, and
+ everything is erased when Outbox stops.

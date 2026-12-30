@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Outbox
+Comment=Share text and files between devices on the same Wi-Fi
+Exec=outbox --keep-open
+Icon=outbox
+Terminal=true
+Categories=Network;FileTransfer;

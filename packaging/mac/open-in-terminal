@@ -1,0 +1,3 @@
+#!/bin/sh
+# Mac apps have no window of their own to print the QR code in, so this opens one.
+exec open -a Terminal "$(dirname "$0")/../Resources/Outbox.command"
