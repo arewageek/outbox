@@ -4,3 +4,4 @@ apps/host/internal/webui/dist/*
 !apps/host/internal/webui/dist/.gitkeep
 .env*
 *.log
+/docs/proposals/
