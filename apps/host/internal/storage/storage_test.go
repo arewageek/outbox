@@ -16,9 +16,12 @@ func TestSaveAndReadBack(t *testing.T) {
 	}
 	defer store.Close()
 
-	id, err := store.Save(strings.NewReader("hello"))
+	id, size, err := store.Save(strings.NewReader("hello"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if size != 5 {
+		t.Errorf("size = %d, want 5", size)
 	}
 	file, err := store.File(id)
 	if err != nil {
@@ -63,7 +66,7 @@ func TestFailedSaveKeepsNoFile(t *testing.T) {
 	}
 	defer store.Close()
 
-	if _, err := store.Save(iotest.ErrReader(io.ErrUnexpectedEOF)); err == nil {
+	if _, _, err := store.Save(iotest.ErrReader(io.ErrUnexpectedEOF)); err == nil {
 		t.Fatal("Save succeeded, want an error")
 	}
 	if files, _ := os.ReadDir(dir); len(files) != 0 {

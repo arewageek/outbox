@@ -18,12 +18,12 @@ const testKey = "secret"
 
 func newTestServer(t *testing.T) (*httptest.Server, *http.Client) {
 	t.Helper()
-	images, err := storage.Open(filepath.Join(t.TempDir(), "images"))
+	files, err := storage.Open(filepath.Join(t.TempDir(), "files"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { images.Close() })
-	ts := httptest.NewServer(New(feed.New(), images, testKey, http.NotFoundHandler()))
+	t.Cleanup(func() { files.Close() })
+	ts := httptest.NewServer(New(feed.New(), files, testKey, http.NotFoundHandler()))
 	t.Cleanup(ts.Close)
 
 	jar, err := cookiejar.New(nil)
