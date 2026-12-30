@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from 'react'
-import { ChevronIcon, CloseIcon, DownloadIcon } from './Icons'
+import { ChevronIcon, CloseIcon, DownloadIcon } from '../Icons'
 import type { SharedImage } from './useFeed'
 
 export function imageUrl(image: SharedImage): string {

@@ -2,26 +2,17 @@ import {
   type CompositionEvent,
   type FormEvent,
   type KeyboardEvent,
-  useEffect,
   useId,
   useRef,
   useState,
 } from 'react'
+import { SendIcon } from '../Icons'
 import { AttachButton } from './AttachButton'
-import { SendIcon } from './Icons'
+import { Notice } from './Notice'
 import { sendMessage } from './sendMessage'
+import { useFocusOnType } from './useFocusOnType'
 import { useImageSender } from './useImageSender'
 import { usePasteAndDrop } from './usePasteAndDrop'
-
-function isEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return (
-    target.isContentEditable ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'SELECT'
-  )
-}
 
 type ComposerProps = {
   connected: boolean
@@ -38,36 +29,9 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
   const inputId = useId()
   const images = useImageSender(onSent)
   usePasteAndDrop(images.send)
+  useFocusOnType(textareaRef)
 
   const canSend = connected && text.trim() !== '' && !sending
-
-  // Focus the composer as soon as the user starts typing or pasting anywhere on
-  // the page, without interfering with shortcuts, Space scrolling, or buttons.
-  useEffect(() => {
-    function focusOnType(event: globalThis.KeyboardEvent) {
-      const input = textareaRef.current
-      if (!input || input.readOnly || event.defaultPrevented) return
-      if (document.activeElement === input || isEditable(event.target)) return
-
-      const isPaste =
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        event.key.toLowerCase() === 'v'
-      const isTyping =
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        ((event.key.length === 1 && event.key !== ' ') ||
-          event.key === 'Process')
-
-      if (!isPaste && !isTyping) return
-
-      input.focus({ preventScroll: true })
-    }
-
-    window.addEventListener('keydown', focusOnType)
-    return () => window.removeEventListener('keydown', focusOnType)
-  }, [])
 
   async function send(event?: FormEvent) {
     event?.preventDefault()
@@ -113,21 +77,11 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
   return (
     <form className="flex flex-col gap-1.5" onSubmit={send}>
       {failed && (
-        <p
-          className="m-0 rounded-xl bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
-          role="alert"
-        >
+        <Notice tone="danger">
           Not sent. Check your connection and try again.
-        </p>
+        </Notice>
       )}
-      {images.error && (
-        <p
-          className="m-0 rounded-xl bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
-          role="alert"
-        >
-          {images.error}
-        </p>
-      )}
+      {images.error && <Notice tone="danger">{images.error}</Notice>}
       {images.pending > 0 && (
         <p className="m-0 px-3 text-xs font-medium text-muted" role="status">
           {images.pending === 1
@@ -136,14 +90,11 @@ export function Composer({ connected, reconnecting, onSent }: ComposerProps) {
         </p>
       )}
       {!failed && !connected && (
-        <p
-          className="m-0 rounded-xl bg-warn-soft px-3 py-1.5 text-xs font-medium text-warn ring-1 ring-inset ring-warn-ring"
-          role="status"
-        >
+        <Notice tone="warn">
           {reconnecting
             ? 'Reconnecting… you can keep typing.'
             : 'Connecting to host…'}
-        </p>
+        </Notice>
       )}
 
       <div className="flex items-end gap-1.5 rounded-[22px] bg-surface py-1.5 pr-1.5 pl-1.5 ring-1 ring-hairline-strong shadow-[0_2px_12px_rgb(0_0_0/0.05)] dark:shadow-[0_4px_16px_rgb(0_0_0/0.4)] transition-[box-shadow] duration-150 focus-within:ring-2 focus-within:ring-accent/65">
