@@ -18,6 +18,7 @@ func main() {
 	flag.StringVar(&options.name, "name", network.DefaultName(), "name other devices use to reach this computer")
 	flag.StringVar(&options.host, "host", "", "address to use in the QR code instead of the name")
 	flag.StringVar(&options.devServer, "dev-server", "", "for development: load the web app from this Vite server URL")
+	flag.BoolVar(&options.noBrowser, "no-browser", false, "do not open the browser on this computer")
 	keepOpen := flag.Bool("keep-open", false, "wait for Enter after an error, for windows that close by themselves")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()

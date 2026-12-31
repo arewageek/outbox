@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/arewageek/outbox/apps/host/internal/browser"
 	"github.com/arewageek/outbox/apps/host/internal/network"
 	"github.com/mdp/qrterminal/v3"
 )
@@ -47,4 +48,10 @@ func printInstructions(hosts []string, port int, key string) {
 		fmt.Printf("If that does not open: %s\n", joinLink(backup, port, key))
 	}
 	fmt.Printf("On this computer: %s\n\nPress Ctrl+C to stop.\n", joinLink("localhost", port, key))
+}
+
+func openBrowser(link string) {
+	if err := browser.Open(link); err != nil {
+		fmt.Printf("\nCould not open your browser (%v). Open the link next to \"On this computer\" yourself.\n", err)
+	}
 }

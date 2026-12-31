@@ -1,6 +1,7 @@
 Package: outbox
 Version: @VERSION@
 Architecture: amd64
+Depends: xdg-utils
 Section: net
 Priority: optional
 Maintainer: arewageek <arewageek@users.noreply.github.com>

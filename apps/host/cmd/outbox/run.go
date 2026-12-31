@@ -24,6 +24,7 @@ type hostOptions struct {
 	name      string
 	host      string
 	devServer string
+	noBrowser bool
 }
 
 // run serves the feed until the user presses Ctrl+C.
@@ -72,6 +73,9 @@ func run(options hostOptions) error {
 
 	serveError := make(chan error, 1)
 	go func() { serveError <- httpServer.Serve(listener) }()
+	if !options.noBrowser {
+		go openBrowser(joinLink("localhost", options.port, oneTimeKey))
+	}
 
 	select {
 	case err := <-serveError:
