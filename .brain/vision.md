@@ -65,7 +65,8 @@ There is no business model. Outbox is MIT-licensed and free.
 | Same link on any Wi-Fi, by computer name | Built |
 | Remember a device, so it need not scan again | Built |
 | Add a device from any joined device | Built |
-| Installers for Windows, Mac and Ubuntu | In progress |
+| Installers for Windows, Mac and Ubuntu | Built |
+| Open the browser on the computer at start | Built |
 | Reconnect and catch up | Built |
 | Share images, several at once | Built |
 | Group images sent together, save one or all | Built |
@@ -75,9 +76,6 @@ There is no business model. Outbox is MIT-licensed and free.
 | Drag and drop and paste of files | Built |
 | Upload progress and cancel | Built |
 | Session-ended notice the moment the host stops | Built |
-
-File sharing has been tested in headless Chromium on Linux, not on a real
-phone.
 
 ### Out of scope for version 1
 - Native apps, and "Share to Outbox" from a phone's share menu
@@ -95,9 +93,7 @@ device. Use Outbox only on networks you trust.
 
 - **Done:** project setup, join by QR code, text and file
   sharing, with upload progress and cancel.
-- **Next:** test file sharing on real phones. This is my main daily
-  use.
-- **Then, to complete version 1:** device names, who is connected, sending to
+- **Next, to complete version 1:** device names, who is connected, sending to
   one device.
 - **Later ideas:** Tailscale for use away from home, encrypted connections,
   approving new devices, a native app or share-menu support.

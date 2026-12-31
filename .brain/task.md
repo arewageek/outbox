@@ -8,7 +8,6 @@
 - [ ] Test file sharing on real phones, including iPhone photos (HEIC) and videos
 - [ ] Device names and connected list
 - [ ] Send to one device
-- [ ] Publish the first release
 
 ## Completed Tasks
 - [x] Product requirements (PRD.md)
@@ -23,4 +22,7 @@
 - [x] Reach the host by name on the local network
 - [x] Remember devices, so they need not scan again
 - [x] Show the QR code in the web app
+- [x] Installers for Windows, Mac and Ubuntu
+- [x] Publish the first release
+- [x] Open the browser on the computer at start
 - [x] dotbrain context layer, vision and blueprint
