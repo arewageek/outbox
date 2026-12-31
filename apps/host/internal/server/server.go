@@ -36,9 +36,13 @@ func New(items *feed.Feed, files *storage.Store, remembered *devices.Store, key,
 	api.HandleFunc("POST /remember", s.postRemember)
 	api.HandleFunc("DELETE /remember", s.deleteRemember)
 
+	// Browsers share cookies between ports, so without this any other site at
+	// localhost could post with the key of this one.
+	ownPagesOnly := http.NewCrossOriginProtection()
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /join", s.join)
-	mux.Handle("/api/", http.StripPrefix("/api", s.requireKey(api.ServeHTTP)))
+	mux.Handle("/api/", http.StripPrefix("/api", ownPagesOnly.Handler(s.requireKey(api.ServeHTTP))))
 	mux.Handle("/", web)
 	return mux
 }
