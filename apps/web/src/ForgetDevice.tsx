@@ -23,10 +23,6 @@ export function ForgetDevice({ session, onForgotten }: ForgetDeviceProps) {
 
   return (
     <section>
-      <p className="m-0 text-muted">
-        This device joins without scanning. If you forget it, it can stay until
-        Outbox stops.
-      </p>
       <button
         type="button"
         onClick={forget}
@@ -34,6 +30,7 @@ export function ForgetDevice({ session, onForgotten }: ForgetDeviceProps) {
       >
         Forget this device
       </button>
+      <p className="m-0 text-muted">Stays joined until Outbox stops.</p>
       {failed && (
         <p className="m-0 text-danger" role="alert">
           That did not work. Try again.
