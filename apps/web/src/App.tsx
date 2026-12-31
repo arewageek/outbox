@@ -1,5 +1,6 @@
 import { Composer } from './composer/Composer'
 import { DeviceMenu } from './DeviceMenu'
+import { EmptyFeed } from './EmptyFeed'
 import { FeedEntry } from './feed/FeedEntry'
 import { groupItems } from './feed/groupItems'
 import { useFeed } from './feed/useFeed'
@@ -13,15 +14,20 @@ export function App() {
   const { items, session, status, remembered, setRemembered } = useFeed()
   const { bottomRef, unseenCount, scrollToBottom, scrollToSent } =
     useFeedScroll(items.length, session)
-  const endedMessage = describeEnd(remembered, items.length === 0)
+  const isEmpty = items.length === 0
+  const connected = status === 'connected'
+  const endedMessage = remembered
+    ? 'Session ended. This device rejoins when Outbox starts again.'
+    : 'Session ended. Open Outbox on the host computer and scan the new code.'
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
-      <Header>
-        {status === 'connected' ? (
+      <Header divided={!isEmpty}>
+        {connected && (remembered || !isEmpty) ? (
           <DeviceMenu
             session={session}
             remembered={remembered}
+            showAddDevice={!isEmpty}
             onForgotten={() => setRemembered(false)}
           >
             <StatusIndicator status={status} />
@@ -32,25 +38,17 @@ export function App() {
       </Header>
 
       <main className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col px-3.5 pt-3 pb-2 sm:px-4">
-        {items.length === 0 ? (
+        {isEmpty ? (
           <section
-            className="flex flex-1 items-center justify-center py-8"
-            aria-label="Feed status"
+            className="flex flex-1 items-center justify-center py-2"
+            aria-label="Start"
           >
             {status === 'expired' ? (
               <p className="m-0 max-w-xs text-center text-sm text-danger [text-wrap:pretty]">
                 {endedMessage}
               </p>
             ) : (
-              <div className="max-w-xs text-center">
-                <p className="m-0 text-sm font-medium text-muted">
-                  Nothing shared yet
-                </p>
-                <p className="mt-1 mb-0 text-xs leading-relaxed text-subtle [text-wrap:pretty]">
-                  Type, paste or drop text and files. Tap a message to copy —
-                  everything clears when the host stops.
-                </p>
-              </div>
+              session !== '' && <EmptyFeed key={session} />
             )}
           </section>
         ) : (
@@ -84,7 +82,7 @@ export function App() {
             </button>
           )}
 
-          {status === 'connected' && session !== '' && !remembered && (
+          {connected && !isEmpty && !remembered && (
             <RememberPrompt
               key={session}
               session={session}
@@ -93,7 +91,7 @@ export function App() {
           )}
 
           {status === 'expired' ? (
-            items.length > 0 && (
+            !isEmpty && (
               <p
                 role="status"
                 className="m-0 rounded-2xl bg-surface px-3.5 py-2.5 text-center text-xs font-medium text-danger ring-1 ring-inset ring-danger-ring"
@@ -103,7 +101,7 @@ export function App() {
             )
           ) : (
             <Composer
-              connected={status === 'connected'}
+              connected={connected}
               reconnecting={status === 'reconnecting'}
               onSent={scrollToSent}
             />
@@ -112,13 +110,4 @@ export function App() {
       </div>
     </div>
   )
-}
-
-/** Says why nothing more arrives, and how this device gets back in. */
-function describeEnd(remembered: boolean, isEmpty: boolean): string {
-  if (remembered) {
-    return 'Session ended. This device rejoins when Outbox starts again.'
-  }
-  if (isEmpty) return 'Not joined. Scan the QR code on the host computer.'
-  return 'Session ended. Scan the new QR code on the host to rejoin.'
 }
