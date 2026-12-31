@@ -19,21 +19,28 @@ import (
 	"github.com/arewageek/outbox/apps/host/internal/storage"
 )
 
+type hostOptions struct {
+	port      int
+	name      string
+	host      string
+	devServer string
+}
+
 // run serves the feed until the user presses Ctrl+C.
-func run(name, host string, port int, devServer string) error {
-	web, err := webHandler(devServer)
+func run(options hostOptions) error {
+	web, err := webHandler(options.devServer)
 	if err != nil {
 		return err
 	}
 
-	listener, err := listen(port)
+	listener, err := listen(options.port)
 	if err != nil {
 		return err
 	}
 
 	// Opened only once the port is ours, so that starting a second host cannot
 	// delete the files of the first.
-	files, err := openFileStore(port)
+	files, err := openFileStore(options.port)
 	if err != nil {
 		return fmt.Errorf("could not prepare the folder for shared files: %w", err)
 	}
@@ -43,7 +50,7 @@ func run(name, host string, port int, devServer string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 
-	hosts, err := joinHosts(ctx, name, host)
+	hosts, err := joinHosts(ctx, options.name, options.host)
 	if err != nil {
 		return err
 	}
@@ -55,13 +62,13 @@ func run(name, host string, port int, devServer string) error {
 
 	key, oneTimeKey := rand.Text(), rand.Text()
 	httpServer := &http.Server{
-		Handler:           server.New(feed.New(), files, remembered, key, oneTimeKey, joinLink(hosts[0], port, key), web),
+		Handler:           server.New(feed.New(), files, remembered, key, oneTimeKey, joinLink(hosts[0], options.port, key), web),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Cancelling ctx also ends the open event streams, so shutdown is quick.
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 
-	printInstructions(hosts, port, key)
+	printInstructions(hosts, options.port, key)
 
 	serveError := make(chan error, 1)
 	go func() { serveError <- httpServer.Serve(listener) }()

@@ -13,10 +13,11 @@ import (
 var version = "dev"
 
 func main() {
-	port := flag.Int("port", 4321, "port to listen on")
-	name := flag.String("name", network.DefaultName(), "name other devices use to reach this computer")
-	host := flag.String("host", "", "address to use in the QR code instead of the name")
-	devServer := flag.String("dev-server", "", "for development: load the web app from this Vite server URL")
+	var options hostOptions
+	flag.IntVar(&options.port, "port", 4321, "port to listen on")
+	flag.StringVar(&options.name, "name", network.DefaultName(), "name other devices use to reach this computer")
+	flag.StringVar(&options.host, "host", "", "address to use in the QR code instead of the name")
+	flag.StringVar(&options.devServer, "dev-server", "", "for development: load the web app from this Vite server URL")
 	keepOpen := flag.Bool("keep-open", false, "wait for Enter after an error, for windows that close by themselves")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -29,7 +30,7 @@ func main() {
 	var err error
 	switch command := flag.Arg(0); command {
 	case "":
-		err = run(*name, *host, *port, *devServer)
+		err = run(options)
 	case "forget":
 		err = forgetDevices()
 	default:
