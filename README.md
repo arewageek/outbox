@@ -31,10 +31,14 @@ join otherwise.
 
 ## Use
 
-Open Outbox from your apps. A terminal window shows a QR code.
+Open Outbox from your apps. Your browser opens and shows a QR code. Scan it with
+a device on the same Wi-Fi.
 
-Scan the QR code with a device on the same Wi-Fi. Press Ctrl+C or close the
-window to end the session, which clears everything shared.
+A terminal window opens too. Press Ctrl+C there or close it to end the session,
+which clears everything shared.
+
+To add another device, scan the QR code on any device that already joined. Once
+something is shared, tap "Connected" to see it.
 
 To send files, tap the paperclip, or paste or drop them into the page. Any type
 and size works, as long as this computer has room. While Outbox runs they are
@@ -61,6 +65,7 @@ in place of `forget`:
 - `--host` puts an address of your choice in the QR code instead of the name.
   Use it if the name does not work and the detected address is wrong (for
   example with a VPN).
+- `--no-browser` does not open the browser.
 - `--port` changes the port (default 4321). Your firewall must allow it.
 
 Traffic is not encrypted, so use Outbox only on networks you trust. This matters

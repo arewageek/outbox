@@ -23,7 +23,7 @@ One live feed. Anything a device drops in is seen by every connected device. The
 
 ## Core flow
 
-1. Run `outbox` on the computer. It prints a QR code and a link, and the computer can open the same feed in its browser.
+1. Run `outbox` on the computer. It opens the feed in its browser, with a QR code for other devices. The terminal shows the QR code and a link too.
 2. Scan the QR code with another device. It joins with no install and no account.
 3. Paste, type or pick files. They appear on the other devices.
 4. Copy text, preview media, or save files.

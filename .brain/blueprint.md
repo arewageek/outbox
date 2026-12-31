@@ -42,6 +42,7 @@ apps/
 │   │   ├── devices.go         where devices are saved, `outbox forget`
 │   │   └── web.go             serves the built web app, or proxies to Vite
 │   └── internal/
+│       ├── browser/           opens the default browser
 │       ├── feed/              items and subscribers, plus tests
 │       ├── devices/           remembered devices, plus tests
 │       ├── storage/           shared files on disk, plus tests
@@ -53,6 +54,8 @@ apps/
 │       │   ├── server.go      routes
 │       │   ├── auth.go        join, session key, key check
 │       │   ├── remember.go    lets a device in without scanning
+│       │   ├── onetimekey.go  key that joins one device
+│       │   ├── joinlink.go    join link and QR code for the web app
 │       │   ├── messages.go    POST a message
 │       │   ├── files.go       upload and download files
 │       │   ├── filetype.go    which files are safe to show
@@ -68,7 +71,11 @@ apps/
         ├── App.tsx            puts the header, feed and composer together
         ├── Header.tsx         title bar
         ├── StatusIndicator.tsx connection status
-        ├── DeviceMenu.tsx     lets a remembered device forget itself
+        ├── DeviceMenu.tsx     opens from the connection status
+        ├── AddDevice.tsx      QR code and "Copy link" button
+        ├── EmptyFeed.tsx      start page, until something is shared
+        ├── ForgetDevice.tsx   lets a remembered device forget itself
+        ├── fetchJoinLink.ts   gets the link and QR code
         ├── RememberPrompt.tsx asks once whether to remember this device
         ├── rememberDevice.ts  asks the host to remember or forget
         ├── promptDeclined.ts  keeps "Not now" for the session
@@ -111,10 +118,11 @@ apps/
 ### Startup (`main.go`, `run.go`, `join.go`)
 1. Flags: `--port` (default 4321), `--name` (default `outbox-<computer name>`),
    `--host` (address to use instead of the name), `--dev-server` (development
-   only, see Development), `--keep-open` (wait for Enter after an error) and
-   `--version`.
+   only, see Development), `--no-browser`, `--keep-open` (wait for
+   Enter after an error) and `--version`.
 2. Choose the web app handler (`web.go`): the embedded files, with a warning if
-   there is no `index.html`, or a reverse proxy to `--dev-server`.
+   there is no `index.html`, or a reverse proxy to `--dev-server`,
+   once Vite answers there.
 3. Listen on all interfaces at the port. If another program answers there, say
    that the port is taken. Then create the folder for shared files.
 4. Choose the addresses for the join link (`joinHosts`): only `--host` if given.
@@ -122,11 +130,13 @@ apps/
    `network.LANAddress()` "connects" over UDP to `192.0.2.1:9`. Nothing is sent;
    the system just picks the local address it would use. With a VPN this may be
    the wrong one.
-5. Create the session key with `crypto/rand.Text()`. It is new on every run.
+5. Create the session key and a one-time key with `crypto/rand.Text()`. They are
+   new on every run.
 6. Start the server with `ReadHeaderTimeout` 10s. There is no write timeout,
    because event streams stay open.
 7. Print the version, a QR code (half blocks, error level L), the join link, the
-   backup link and a `localhost` link.
+   backup link and a `localhost` link. Then open a `localhost` link with the
+   one-time key in the default browser, unless `--no-browser` is given.
 8. On Ctrl+C, SIGTERM or SIGHUP (terminal closed), the server's base context is
    cancelled, which ends the event streams. `Shutdown` waits up to 3s, cuts off any uploads still running,
    deletes the shared files and prints "Session ended.".
@@ -154,6 +164,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
 | `POST /api/messages` | yes | 201, empty body | 400, 401 |
 | `POST /api/files?name=N&group=G` | yes | 201, empty body | 400, 401, 500 |
 | `GET /api/files/{id}` | yes | 200 the file, 206 a part | 401, 404, 500 |
+| `GET /api/join-link` | yes | 200, JSON: `link`, `qr` (PNG in base64) | 401, 500 |
 | `POST /api/remember` | yes | 204, sets cookies | 401, 500 |
 | `DELETE /api/remember` | yes | 204, sets cookies | 401, 500 |
 | `GET /` | no | static web app | 404 |
@@ -163,7 +174,13 @@ Errors go to stderr as `outbox: ...` with exit code 1.
   own. A "device" here is a browser at one address.
 - **Cookie:** `outbox_key`, `Path=/`, `HttpOnly`, `SameSite=Strict`, no expiry
   (ends with the browser session). Not `Secure`, since traffic is HTTP.
-- The key is compared in constant time.
+- Keys are compared in constant time.
+- **One-time key** (`onetimekey.go`): joins one device, then stops working. The
+  browser on the host is opened with it, because other accounts on the computer
+  can see that link.
+- **Other sites:** `/api` answers 403 to a `POST` or `DELETE` from another site or
+  port (`http.CrossOriginProtection`), because browsers share cookies between
+  ports.
 - **Error bodies** are plain text:
   - `This link has expired. Scan the new QR code.`
   - `Scan the QR code to join.`
@@ -172,6 +189,7 @@ Errors go to stderr as `outbox: ...` with exit code 1.
   - `The upload was interrupted.`
   - `Could not save the file.`
   - `Could not read the file.`
+  - `Could not create the QR code.`
   - `Could not remember this device.`
   - `Could not forget this device.`
 - **Send body:** `{"text": "..."}`. The whole body is limited to 1 MiB. Text that
@@ -235,9 +253,15 @@ There is no database. The only record is `feed.Item`:
 
 ### Join
 1. A device opens `http://<address>:<port>/join?key=K`.
-2. The host checks `K`, sets the cookie and redirects to `/`, which removes the
+2. The host checks `K`, sets the cookie to the session key and redirects to `/`, which removes the
    key from the address bar.
 3. The app opens `/api/events`; the cookie is sent automatically.
+
+### Add another device
+1. While the feed is empty, every device shows the QR code on the start page.
+   After that, tapping "Connected" opens it in `DeviceMenu`.
+2. `AddDevice` loads `/api/join-link`. "Copy link" copies the same link.
+3. The other device joins as above. The link stops working when the host stops.
 
 ### Send and receive
 1. `Composer` calls `sendMessage`, which POSTs the text.
@@ -264,8 +288,8 @@ and does not stop the rest.
 3. Already shown items are skipped by `id`.
 
 ### Remember a device
-1. A card above the composer asks "Skip scanning next time?". "Not now" hides it
-   for the session. "Remember" sends `POST /api/remember`. The host creates a
+1. Once something is shared, a card above the composer asks "Skip scanning next
+   time?". "Not now" hides it for the session. "Remember" sends `POST /api/remember`. The host creates a
    random key, saves its hash with the date, and sets it as the `outbox_remember`
    cookie for 30 days. The device cookie then lasts as long.
 2. `requireKey` accepts either the session key or a remembered key.
@@ -287,7 +311,7 @@ the user. It is the only thing kept between sessions.
 1. Ctrl+C makes the host send `ended` on every stream before it closes.
 2. The web app shows "Session ended". Items stay readable, and the composer
    becomes a notice: a remembered device is told that it rejoins by itself,
-   others to scan the new QR code.
+   others to open Outbox and scan the new code.
 3. The browser keeps trying to reconnect in the background.
 
 A crash, a power cut or a sleeping phone means no `ended` arrives. The device
@@ -295,8 +319,8 @@ shows "Reconnecting…" until a new session answers.
 
 ### Host restart
 1. A remembered device gets back in by itself, if its page is still open.
-2. Any other device is refused with 401 and stops trying. With an empty feed it
-   shows "Not joined".
+2. Any other device is refused with 401 and stops trying. It shows the
+   same notice.
 3. If the same browser joined again in another tab, the new cookie lets the old
    tab in too.
 4. A device that gets in sees a different `session`, so it clears the old items
@@ -332,8 +356,10 @@ There is no router or state library. Styling uses Tailwind CSS v4 via
 ### Feed & scrolling (`App.tsx`, `Header.tsx`, `StatusIndicator.tsx`, `useFeedScroll.ts`)
 - Slim `48px` sticky top bar carries the geometric `OutboxMark`, title, and a
   minimal colored dot + status label.
-- Empty sessions show a quiet 2-line centered prompt ("Nothing shared yet", or
-  "Not joined" when expired).
+- An empty feed shows the start page on every device: a heading, one line on
+  what to do, and the QR code. It is one centered column on phones and two
+  columns from `sm` up. The top bar has no line under it there, and "Connected"
+  opens a menu only on remembered devices, to forget them.
 - Messages anchor at the bottom (`mt-auto`, tight `6px` gap) right above the
   composer for effortless one-handed phone scanning.
 - Late joiners jump straight to the bottom on initial replay. New items smoothly
@@ -504,11 +530,13 @@ See [releases.md](../docs/learn/releases.md).
 
 ### Tests
 - `feed_test.go`: history then updates; a slow subscriber is dropped.
+- `auth_test.go`: the one-time key joins one device; other sites cannot post.
 - `server_test.go`: the key is required; invalid, blank and oversized messages
   are rejected; a posted message is streamed.
 - `devices_test.go`: devices survive a restart, expire and can be forgotten,
   alone or all at once; keys are not stored; a damaged file is reported.
 - `run_test.go`: a taken port is explained; other errors are kept.
+- `joinlink_test.go`: a joined device gets the link and QR code; strangers do not.
 - `remember_test.go`: only remembered devices join the next session;
   a device can forget itself.
 - `events_test.go`: only the sender sees an item as its own; each run has its own

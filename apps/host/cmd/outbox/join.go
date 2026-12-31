@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/arewageek/outbox/apps/host/internal/browser"
 	"github.com/arewageek/outbox/apps/host/internal/network"
 	"github.com/mdp/qrterminal/v3"
 )
@@ -34,17 +35,23 @@ func joinHosts(ctx context.Context, name, host string) ([]string, error) {
 	return []string{localName, address}, nil
 }
 
-func printInstructions(hosts []string, port int, key string) {
-	joinURL := func(host string) string {
-		return fmt.Sprintf("http://%s/join?key=%s", net.JoinHostPort(host, strconv.Itoa(port)), key)
-	}
+func joinLink(host string, port int, key string) string {
+	return fmt.Sprintf("http://%s/join?key=%s", net.JoinHostPort(host, strconv.Itoa(port)), key)
+}
 
-	best, backups := hosts[0], hosts[1:]
+func printInstructions(hosts []string, port int, key string) {
+	best, backups := joinLink(hosts[0], port, key), hosts[1:]
 	fmt.Printf("outbox %s\n\nScan to join from a device on the same Wi-Fi:\n\n", version)
-	qrterminal.GenerateHalfBlock(joinURL(best), qrterminal.L, os.Stdout)
-	fmt.Printf("\n%s\n\n", joinURL(best))
+	qrterminal.GenerateHalfBlock(best, qrterminal.L, os.Stdout)
+	fmt.Printf("\n%s\n\n", best)
 	for _, backup := range backups {
-		fmt.Printf("If that does not open: %s\n", joinURL(backup))
+		fmt.Printf("If that does not open: %s\n", joinLink(backup, port, key))
 	}
-	fmt.Printf("On this computer: %s\n\nPress Ctrl+C to stop.\n", joinURL("localhost"))
+	fmt.Printf("On this computer: %s\n\nPress Ctrl+C to stop.\n", joinLink("localhost", port, key))
+}
+
+func openBrowser(link string) {
+	if err := browser.Open(link); err != nil {
+		fmt.Printf("\nCould not open your browser (%v). Open the link next to \"On this computer\" yourself.\n", err)
+	}
 }

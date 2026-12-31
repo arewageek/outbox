@@ -8,7 +8,7 @@ version=$1
 
 sudo apt-get install --yes ./bin/outbox.deb
 outbox --version | grep --fixed-strings --line-regexp "outbox $version"
-outbox &
+outbox --no-browser & # this machine has no screen
 packaging/wait-for-outbox.sh
 kill %1
 sudo apt-get remove --yes outbox

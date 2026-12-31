@@ -3,10 +3,12 @@ package main
 import (
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"time"
 
 	"github.com/arewageek/outbox/apps/host/internal/webui"
 )
@@ -19,6 +21,9 @@ func webHandler(devServer string) (http.Handler, error) {
 		target, err := url.Parse(devServer)
 		if err != nil {
 			return nil, fmt.Errorf("invalid --dev-server: %w", err)
+		}
+		if err := waitForDevServer(target.Host); err != nil {
+			return nil, err
 		}
 		return &httputil.ReverseProxy{
 			Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(target) },
@@ -36,4 +41,19 @@ func webHandler(devServer string) (http.Handler, error) {
 		fmt.Fprintln(os.Stderr, "Warning: the web app is not built. Run \"make build\".")
 	}
 	return http.FileServerFS(files), nil
+}
+
+// waitForDevServer gives Vite time to start, because "make dev" starts it at the
+// same moment as the host, which opens the browser right away.
+func waitForDevServer(address string) error {
+	const attempts = 100
+	var err error
+	for range attempts {
+		var conn net.Conn
+		if conn, err = net.Dial("tcp", address); err == nil {
+			return conn.Close()
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return fmt.Errorf("the Vite dev server did not start: %w", err)
 }
