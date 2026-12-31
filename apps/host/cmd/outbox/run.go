@@ -53,9 +53,9 @@ func run(name, host string, port int, devServer string) error {
 		return err
 	}
 
-	key := rand.Text()
+	key, oneTimeKey := rand.Text(), rand.Text()
 	httpServer := &http.Server{
-		Handler:           server.New(feed.New(), files, remembered, key, joinLink(hosts[0], port, key), web),
+		Handler:           server.New(feed.New(), files, remembered, key, oneTimeKey, joinLink(hosts[0], port, key), web),
 		ReadHeaderTimeout: 10 * time.Second,
 		// Cancelling ctx also ends the open event streams, so shutdown is quick.
 		BaseContext: func(net.Listener) context.Context { return ctx },

@@ -15,15 +15,18 @@ const (
 	deleteNow          = -1 * time.Second
 )
 
-// join is the address in the QR code. It stores the key in a cookie, which
-// also removes the key from the browser's address bar.
+// join is the address in the QR code, and the one that opens the browser. It
+// stores the key in a cookie, which also removes it from the address bar.
 func (s *server) join(w http.ResponseWriter, r *http.Request) {
 	key := r.URL.Query().Get("key")
-	if !s.validKey(key) {
+	valid := s.validKey(key) || s.oneTime.use(key)
+	// A browser may load the link twice, when a one-time key is already used.
+	alreadyJoined := s.validKey(cookieValue(r, keyCookie))
+	if !valid && !alreadyJoined {
 		http.Error(w, "This link has expired. Scan the new QR code.", http.StatusUnauthorized)
 		return
 	}
-	setCookie(w, keyCookie, key, untilBrowserCloses)
+	setCookie(w, keyCookie, s.key, untilBrowserCloses)
 	// Scanning again must not turn a device into a new one.
 	if deviceID(r) == "" {
 		setCookie(w, deviceCookie, rand.Text(), untilBrowserCloses)

@@ -17,6 +17,7 @@ import (
 )
 
 const testKey = "secret"
+const testOneTimeKey = "one-time-secret"
 const testJoinLink = "http://outbox-test.local:4321/join?key=" + testKey
 
 func newTestServer(t *testing.T) (*httptest.Server, *http.Client) {
@@ -33,7 +34,7 @@ func startServer(t *testing.T, ctx context.Context, key string, remembered *devi
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { files.Close() })
-	ts := httptest.NewUnstartedServer(New(feed.New(), files, remembered, key, testJoinLink, http.NotFoundHandler()))
+	ts := httptest.NewUnstartedServer(New(feed.New(), files, remembered, key, testOneTimeKey, testJoinLink, http.NotFoundHandler()))
 	ts.Config.BaseContext = func(net.Listener) context.Context { return ctx }
 	ts.Start()
 	t.Cleanup(ts.Close)

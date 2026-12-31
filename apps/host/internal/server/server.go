@@ -15,6 +15,7 @@ type server struct {
 	files   *storage.Store
 	devices *devices.Store
 	key     string
+	oneTime *oneTimeKey
 	// joinLink is the address in the QR code. It contains key.
 	joinLink string
 	// session is new on each run, so devices can tell a restarted host apart.
@@ -22,9 +23,10 @@ type server struct {
 }
 
 // New returns the handler for the web app and its API. Only devices that
-// joined with key, or that are in remembered, can read or add to the feed.
-func New(items *feed.Feed, files *storage.Store, remembered *devices.Store, key, joinLink string, web http.Handler) http.Handler {
-	s := &server{feed: items, files: files, devices: remembered, key: key, joinLink: joinLink, session: rand.Text()}
+// joined with key or oneTime, or that are in remembered, can read or add to the
+// feed. oneTime works for a single device.
+func New(items *feed.Feed, files *storage.Store, remembered *devices.Store, key, oneTime, joinLink string, web http.Handler) http.Handler {
+	s := &server{feed: items, files: files, devices: remembered, key: key, oneTime: &oneTimeKey{key: oneTime}, joinLink: joinLink, session: rand.Text()}
 
 	// Every route here needs the key.
 	api := http.NewServeMux()
