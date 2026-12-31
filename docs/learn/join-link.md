@@ -1,7 +1,8 @@
 # Join link in the web app
 
-Tapping "Connected" on any joined device shows the QR code and a "Copy link"
-button, so nobody has to go back to the terminal to add a device.
+Every joined device shows the QR code and a "Copy link" button: on the start page
+while nothing is shared, and after that by tapping "Connected". Nobody has to go
+back to the terminal to add a device.
 
 ## Sources (read 2026-12-31)
 
@@ -21,7 +22,8 @@ that prints the QR code in the terminal uses it.
 | The host makes the link | The page may be open at `localhost`, which no other device can use |
 | The host draws the QR code | The web app needs no package for it |
 | Any joined device can show it | Whoever joined can already pass the link on |
-| Loaded when the menu opens, and removed when it closes | The link lets people in, so it is on the page only while needed |
+| One QR code at a time | While it is on the start page, the menu leaves it out |
+| In the menu, loaded on opening and removed on closing | The link lets people in, so it should not stay on the page during use |
 | `Cache-Control: no-store` | The browser should not keep the link either |
 | A popover, not a modal dialog | Over plain HTTP, copying selects a hidden field outside the menu, and a modal dialog blocks everything outside it |
 
